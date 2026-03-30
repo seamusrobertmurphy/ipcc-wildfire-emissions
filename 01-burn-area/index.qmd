@@ -106,49 +106,6 @@ div.column {
 }
 ```
 
-### Import data
-
-#### AOI Jurisdiction
-
-```{r, class.source = c("numCode", "r", "numberLines")}
-#| eval: false
-
-# AOI Jurisdictional Bdry 
-aoi_country = geodata::gadm(country="IRL", level=0, path="./01-burn-area/AOI") |> sf::st_as_sf()
-aoi_states  = geodata::gadm(country="IRL", level=1, path="./01-burn-area/AOI") |> sf::st_as_sf()
-st_write(aoi_country, "./01-burn-area/AOI/aoi_country.shp", delete_dsn = T)
-st_write(aoi_states, "./01-burn-area/AOI/aoi_states.shp", delete_dsn = T)
-crs_master = sf::st_crs(aoi_country)
-
-# Visualize
-tmap::tmap_mode("view")
-tmap::tm_shape(aoi_states) + tmap::tm_borders(col="MAP_COLORS", lwd=2) +
-	tmap::tm_shape(aoi_country) + tmap::tm_borders(col="white", lwd=1) +
-  tmap::tm_scalebar(position=c("RIGHT", "BOTTOM"), text.size = .5) +
-  tmap::tm_basemap("Esri.WorldImagery") 
-	#tmap::tm_basemap("OpenStreetMap") 
-  #tmap::tm_basemap("OpenTopoMap") 
-  
-```
-
-```{r}
-#| warning: false
-#| message: false
-#| error: false
-#| echo: false
-#| eval: true
-#| comment: NA
-
-aoi_country = sf::read_sf("./01-burn-area/AOI/aoi_country.shp", quiet=T)
-aoi_states  = sf::read_sf("./01-burn-area/AOI/aoi_states.shp",  quiet=T) 
-
-# Visualize
-tmap::tmap_mode("view")
-tmap::tm_shape(aoi_states) + tmap::tm_borders(col="MAP_COLORS", lwd=2) +
-	tmap::tm_shape(aoi_country) + tmap::tm_borders(col="white", lwd=1) +
-  tmap::tm_scalebar(position=c("RIGHT", "BOTTOM"), text.size = .5) +
-  tmap::tm_basemap("Esri.WorldImagery") 
-```
 
 ## FAOSTAT Framework {#sec-ba-framework}
 
@@ -225,32 +182,80 @@ reduces bias from anomalous years.
 -   Algorithm: Decision tree classifier using MODIS daily
     surface reflectance [@giglio2018collection]
 
-```{r}
-#| eval: false
-#| label: gee-basic-access
-#| code-summary: "Basic GEE access to MCD64A1"
+#### Google Earth Engine Setup {.unnumbered}
 
-library(rgee)
-library(sf)
-library(terra)
+The worked examples throughout this chapter use the Python
+Earth Engine API via `reticulate`. The following block
+initializes the GEE session and converts the Honduras AOI to
+an Earth Engine geometry for use in all subsequent queries.
 
-# Initialize Google Earth Engine
-ee_Initialize(user = "your.email@domain.com")
+**Prerequisites:** Install the `earthengine-api` Python
+package and authenticate once from the terminal:
 
-# Define area of interest (example: Portugal)
-aoi <- ee$Geometry$Rectangle(c(-9.5, 36.9, -6.2, 42.2))
-
-# Load MCD64A1 collection
-mcd64 <- ee$ImageCollection("MODIS/061/MCD64A1")
-
-# Filter by location and time
-burned_area <- mcd64$
-  filterBounds(aoi)$
-  filterDate("2023-01-01", "2023-12-31")
-
-# Check collection size
-print(paste("Images in collection:", burned_area$size()$getInfo()))
+``` bash
+pip install earthengine-api
+earthengine authenticate --auth_mode localhost
+earthengine set_project <YOUR-PROJECT-ID>
 ```
+
+Using FAO's dataset of administrative boundaries sourced from the Earth 
+Engine Catalog, we derive an example AOI polygon used in all 
+downstream operations. 
+
+```{r}
+#| label: gee-python-setup
+#| warning: false
+#| message: false
+
+
+reticulate::use_python("/opt/local/bin/python", required=T)
+
+# Initialise Earth Engine
+ee <- import("ee")
+ee$Initialize(project = "murphys-deforisk")
+cat("GEE initialised\n")
+
+# Helper Function: enables EE tile in tmap/leaflet visualisation
+ee_tile_url <- function(ee_image, vis_params) {
+  ee_image$getMapId(vis_params)$tile_fetcher$url_format}
+
+# EE FeatureCollection → sf
+ee_to_sf <- function(fc) {
+  geojsonsf::geojson_sf(
+    jsonlite::toJSON(fc$getInfo(), auto_unbox = TRUE))}
+
+# Load AOI boundaries from FAO GAUL -------------------------
+aoi_country_ee <- ee$FeatureCollection("FAO/GAUL/2015/level0")$
+	filter(ee$Filter$eq("ADM0_NAME", "Honduras"))
+aoi_states_ee  <- ee$FeatureCollection("FAO/GAUL/2015/level1")$
+  filter(ee$Filter$eq("ADM0_NAME", "Honduras"))
+
+aoi_country_sf <- ee_to_sf(aoi_country_ee)
+aoi_states_sf  <- ee_to_sf(aoi_states_ee)
+
+# Load MCD64A1 & filter to AOI & TOI -----------------------
+mcd64 <- ee$ImageCollection("MODIS/061/MCD64A1")
+burned_area <- mcd64$
+  filterBounds(aoi_country_ee$geometry())$
+  filterDate("2000-01-01", "2025-12-31")
+
+cat("MCD64A1 images:", burned_area$size()$getInfo(), "\n")
+cat("Bands:", paste(burned_area$first()$bandNames()$getInfo(),
+    collapse = ", "), "\n")
+
+# 25-year composite: every pixel that ever burned -----------
+all_years_burn <- burned_area$
+  select("BurnDate")$max()$gt(0L)$selfMask()$
+  clip(aoi_country_ee$geometry())
+
+tmap::tmap_mode("view")
+tmap::tm_basemap("Esri.WorldImagery") +
+	tmap::tm_shape(aoi_states_sf) + tmap::tm_borders(col="MAP_COLORS", lwd=1) +
+	tmap::tm_shape(aoi_country_sf) + tmap::tm_borders(col="white", lwd=1.5) +
+	tmap::tm_tiles(ee_tile_url(all_years_burn, list(palette = c("orange", "red"), min = 0L, max = 1L)), group = "Burn Areas (2000–2025)") +
+	tmap::tm_scalebar(position = c("RIGHT", "BOTTOM"), text.size = 0.5)
+```
+
 
 #### Multi-Criteria Filtering {#sec-ba-gee-advanced}
 
@@ -261,34 +266,28 @@ print(paste("Images in collection:", burned_area$size()$getInfo()))
 
 # Define quality filter function
 filterQuality <- function(image) {
-  # Extract bands
-  burnDate <- image$select("BurnDate")
-  uncertainty <- image$select("Burn_Date_Uncertainty")
-  qa <- image$select("QA")
-  
-  # Create masks
+  burnDate    <- image$select("BurnDate")
+  uncertainty <- image$select("Uncertainty")
+  qa          <- image$select("QA")
+
   # 1. Valid burn date (1-366)
-  validBurn <- burnDate$gt(0)$And(burnDate$lte(366))
-  
+  validBurn      <- burnDate$gt(0L)$And(burnDate$lte(366L))
   # 2. Uncertainty less than 20%
-  lowUncertainty <- uncertainty$lt(20)
-  
-  # 3. QA indicates good quality (bit 0 = 0)
-  goodQuality <- qa$bitwiseAnd(1)$eq(0)
-  
-  # Combine masks
+  lowUncertainty <- uncertainty$lt(20L)
+  # 3. QA land flag (bit 0 = 0 means land)
+  goodQuality    <- qa$bitwiseAnd(1L)$eq(0L)
+
   finalMask <- validBurn$And(lowUncertainty)$And(goodQuality)
-  
-  # Apply mask and return
-  return(image$updateMask(finalMask))
+  image$updateMask(finalMask)
 }
 
-# Apply quality filter to collection
+# Apply to Honduras collection
 mcd64_filtered <- burned_area$map(filterQuality)
 
-# Verify filtering effect
-print(paste("Filtered images:", mcd64_filtered$size()$getInfo()))
+cat("Images after quality filter:",
+    mcd64_filtered$size()$getInfo(), "\n")
 ```
+
 
 ### Quality Assurance Flags {#sec-ba-qa-flags}
 
@@ -303,29 +302,25 @@ The QA band uses bit flags to encode quality information:
 Recommended QA filtering:
 
 ```{r}
-#| eval: false
 #| label: qa-interpretation-a
 #| code-summary: "QA flag interpretation"
 
-# Extract quality information
+# Extract quality information as separate bands
 extractQA <- function(image) {
   qa <- image$select("QA")
-  
-  # Bit 0: Land/Water
-  landWater <- qa$bitwiseAnd(1)
-  
-  # Bits 1-2: Data quality (shift right 1, mask with 3)
-  dataQuality <- qa$rightShift(1)$bitwiseAnd(3)
-  
-  # Add as separate bands
-  return(image$
+
+  landWater   <- qa$bitwiseAnd(1L)
+  dataQuality <- qa$rightShift(1L)$bitwiseAnd(3L)
+
+  image$
     addBands(landWater$rename("land_water"))$
     addBands(dataQuality$rename("data_quality"))
-  )
 }
 
-# Apply QA extraction
 mcd64_qa <- mcd64_filtered$map(extractQA)
+cat("QA-augmented bands:",
+    paste(mcd64_qa$first()$bandNames()$getInfo(), collapse = ", "),
+    "\n")
 ```
 
 ------------------------------------------------------------
@@ -346,22 +341,83 @@ error probability
 Implementation:
 
 ```{r}
-#| eval: false
 #| label: faostat-filter
 #| code-summary: "FAOSTAT quality filtering"
 
 applyFAOSTATFilter <- function(image) {
-  uncertainty <- image$select("Burn_Date_Uncertainty")
-  burnDate <- image$select("BurnDate")
-  
-  # FAOSTAT criteria
-  mask <- uncertainty$lt(20)$And(burnDate$gt(0))
-  
-  return(image$updateMask(mask))
+  uncertainty <- image$select("Uncertainty")
+  burnDate    <- image$select("BurnDate")
+  mask <- uncertainty$lt(20L)$And(burnDate$gt(0L))
+  image$updateMask(mask)
 }
 
-# Apply to collection
+# Apply to Honduras collection
 mcd64_faostat <- burned_area$map(applyFAOSTATFilter)
+cat("FAOSTAT-filtered collection size:",
+    mcd64_faostat$size()$getInfo(), "images\n")
+```
+
+::: {.callout-tip collapse="false"}
+## Worked Example: Quality Filtering 
+
+Apply the FAOSTAT uncertainty threshold to the Honduras
+collection and compare pre- vs. post-filter pixel counts.
+:::
+
+```{r}
+#| label: faostat-filter-honduras
+#| code-summary: "FAOSTAT quality filtering"
+
+# Use a year with known detections (2010 was the peak)
+burned_2010 <- mcd64$
+  filterBounds(aoi_country_ee$geometry())$
+  filterDate("2010-01-01", "2010-12-31")
+
+# --- Pre-filter: all burned pixels -------------------------
+pre_count <- burned_2010$
+  select("BurnDate")$
+  map(function(img) img$gt(0L)$selfMask())$
+  max()$
+  reduceRegion(
+    reducer   = ee$Reducer$count(),
+    geometry  = aoi_country_ee$geometry(),
+    scale     = 500L,
+    maxPixels = 1e9
+  )$getInfo()
+
+# --- Define FAOSTAT filter (Python-side) -------------------
+faostat_filter <- function(image) {
+  unc  <- image$select("Uncertainty")
+  burn <- image$select("BurnDate")
+  mask <- unc$lt(20L)$And(burn$gt(0L))
+  image$updateMask(mask)
+}
+
+# --- Post-filter -------------------------------------------
+post_count <- burned_2010$
+  map(faostat_filter)$
+  select("BurnDate")$
+  max()$
+  gt(0L)$
+  selfMask()$
+  reduceRegion(
+    reducer   = ee$Reducer$count(),
+    geometry  = aoi_country_ee$geometry(),
+    scale     = 500L,
+    maxPixels = 1e9
+  )$getInfo()
+
+pre  <- as.integer(pre_count[["BurnDate"]])
+post <- as.integer(post_count[["BurnDate"]])
+
+cat("Honduras 2010 – Burned pixel counts\n")
+cat("  Before quality filter:", pre, "\n")
+cat("  After  quality filter:", post, "\n")
+cat("  Pixels removed       :", pre - post, "\n")
+if (pre > 0) {
+  cat("  Retention rate       :",
+      round(post / pre * 100, 1), "%\n")
+}
 ```
 
 ### Uncertainty Quantification {#sec-ba-uncertainty-quant}
