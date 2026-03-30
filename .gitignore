@@ -6,6 +6,9 @@
 /.quarto/
 /assets/inputs/
 .DS_Store
+SPECIFICATION.md
+/specs/
+/resources/
 
 *.dbf
 *.tif
