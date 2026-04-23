@@ -6,7 +6,6 @@
 /.quarto/
 /assets/inputs/
 .DS_Store
-SPECIFICATION.md
 /specs/*
 !/specs/TODO_*.md
 !/specs/FEATURE_*.md
@@ -22,3 +21,4 @@ SPECIFICATION.md
 
 # Local piggyback cache for oversized rasters
 .piggyback_cache/
+SPECIFICATION.md
