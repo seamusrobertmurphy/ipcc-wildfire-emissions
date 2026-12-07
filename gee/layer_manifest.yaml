@@ -152,6 +152,8 @@ layers:
     band: treecover2000
     reducer: mask_gt_30
     scale_m: 100
+    download_scale_m: 100
+    download_tiles: 2
     display_only: true
     dtype: uint8
     description: Hansen tree cover 2000 thresholded at >30%. Resampled to 100 m for visualisation.

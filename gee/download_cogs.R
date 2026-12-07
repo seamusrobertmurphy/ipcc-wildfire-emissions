@@ -17,7 +17,7 @@
 suppressPackageStartupMessages({
   library(yaml)
   library(reticulate)
-  reticulate::use_python("/opt/local/bin/python", required = TRUE)
+  reticulate::use_python("/opt/local/bin/python3", required = TRUE)
   library(rgee)
   library(terra)
   library(sf)
@@ -123,21 +123,40 @@ download_layer <- function(spec) {
   message(sprintf("[pull] %s <- %s", id, asset_id))
   img <- ee$Image(asset_id)
 
-  download_scale <- if (isTRUE(spec$display_only)) max(spec$scale_m, 500) else spec$scale_m
+  # Display layers are fetched at 500 m unless the manifest sets
+  # download_scale_m. A layer that keeps only its forest pixels must be fetched
+  # at its own scale, because at 500 m Earth Engine keeps a cell when any pixel
+  # in it is kept. The Hansen mask fetched at 500 m showed 10.3 million ha of
+  # forest in Honduras, against 7.7 million ha at 30 m.
+  download_scale <- spec$download_scale_m %||%
+    (if (isTRUE(spec$display_only)) max(spec$scale_m, 500) else spec$scale_m)
 
-  fetch_tif <- function(ee_img) {
-    url <- ee_img$getDownloadURL(list(
-      region = aoi_ee,
-      scale  = download_scale,
-      crs    = "EPSG:32616",
-      format = "GEO_TIFF"
-    ))
+  fetch_region <- function(ee_img, region, grid = NULL) {
+    params <- list(region = region, crs = "EPSG:32616", format = "GEO_TIFF")
+    if (is.null(grid)) params$scale <- download_scale else params$crs_transform <- grid
+    url <- ee_img$getDownloadURL(params)
     tmp <- tempfile(fileext = ".tif")
     resp <- httr::GET(url, httr::write_disk(tmp, overwrite = TRUE), httr::timeout(600))
     if (httr::http_error(resp)) {
       stop(sprintf("HTTP %d fetching %s", httr::status_code(resp), id), call. = FALSE)
     }
     terra::rast(tmp)
+  }
+
+  # One download is limited to 50 MB. A layer whose manifest entry sets
+  # download_tiles is fetched as that many west to east strips of Honduras.
+  # Every strip uses the same pixel grid, so the strips join without a seam.
+  fetch_tif <- function(ee_img) {
+    n <- spec$download_tiles %||% 1
+    if (n == 1) return(fetch_region(ee_img, aoi_ee))
+    grid <- list(download_scale, 0, 0, 0, -download_scale, 0)
+    ring <- aoi_ee$bounds()$coordinates()$getInfo()[[1]]
+    lon  <- range(vapply(ring, function(p) p[[1]], numeric(1)))
+    lat  <- range(vapply(ring, function(p) p[[2]], numeric(1)))
+    cuts <- seq(lon[1], lon[2], length.out = n + 1)
+    parts <- lapply(seq_len(n), function(i) fetch_region(ee_img,
+      ee$Geometry$Rectangle(c(cuts[i], lat[1], cuts[i + 1], lat[2])), grid))
+    do.call(terra::merge, unname(parts))
   }
 
   # Assets with many bands blow past the 50 MB per-request limit. Pull in
