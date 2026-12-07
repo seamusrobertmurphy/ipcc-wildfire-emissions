@@ -98,7 +98,8 @@ div.column {
   display: block;
   height:200px;
   width: 200px;
-  background-image: url('https://raw.githubusercontent.com/seamusrobertmurphy/IPCC-wildfire-emissions/refs/heads/main/02-fuel-stratification/assets/aa_burn_trend.png');
+  /* The fuel consumption sensitivity chart drawn by the fuel-sensitivity-analysis chunk below. */
+  background-image: url('index_files/figure-html/fuel-sensitivity-analysis-1.png');
   background-size: contain;
   background-position: 50% 50%;
   padding-top: 80px !important;
