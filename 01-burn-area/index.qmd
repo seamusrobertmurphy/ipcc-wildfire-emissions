@@ -373,7 +373,7 @@ cat("FAOSTAT-filtered collection size:",
 
 Three methods were tested against FAOSTAT's published burned area for Honduras. The first applied the 20-day filter to each monthly image and counted every monthly burn, so a pixel that burned in two months counted twice. The second applied the same filter but counted each burned pixel once a year. The third counted each pixel once a year without the filter. All three took land cover from the MCD12Q1 map of the same year, or of the previous year for 2023 and 2024. Forest fires covered IGBP classes 1 to 5 and savanna fires classes 6 to 10.
 
-The map shows the burned area from 2000 to 2025 after the filter in red. Burns that only the unfiltered data held are drawn on top in light blue, with a thick outline so they show at the country view.
+The map shows the burned area from 2000 to 2025 after the filter in red. Burns that only the unfiltered data held are drawn on top in light blue. Each sits inside a light blue box about 5 km wide, so it shows at the country view.
 
 ::: {.callout-note collapse="false"}
 ## Uncertainty Filter
@@ -501,6 +501,14 @@ before_only <- unique(removed_df[, c("lon", "lat")]) |>
   sf::st_transform(sinusoidal) |>
   sf::st_buffer(463.3127 / 2, endCapStyle = "SQUARE") |>
   sf::st_transform(4326)
+# A box about 5 km wide around each removed burn, built in the web map's own
+# projection so it draws as a square. A 463 m pixel is smaller than one
+# screen pixel at the country view, so without the box it shows as a dot.
+before_box <- unique(removed_df[, c("lon", "lat")]) |>
+  sf::st_as_sf(coords = c("lon", "lat"), crs = 4326) |>
+  sf::st_transform(3857) |>
+  sf::st_buffer(2500, endCapStyle = "SQUARE") |>
+  sf::st_transform(4326)
 cat("Burns removed by the 20-day filter, 2000-2025:", nrow(removed_df), "\n")
 cat("Pixels that drop out of the 2000-2025 map:", nrow(lost_df), "\n")
 
@@ -509,11 +517,15 @@ burn    <- local_raster("mcd64a1_burn_2000_2025_max")
 after_r <- burn
 after_r[terra::cellFromXY(after_r, as.matrix(lost_df[, c("lon", "lat")]))] <- NA
 
-tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lwd = 1.5) +
+filter_map <- tmap::tm_shape(map_outline(aoi_country_sf)) +
+  tmap::tm_borders(col = "white", lwd = 1.5) +
   tm_local_mask(after_r, "red", title = "After filter", alpha = 1,
                 group = "After filter") +
   tmap::tm_shape(before_only) +
-  tmap::tm_polygons(fill = "#00E5FF", col = "#00E5FF", lwd = 5,
+  tmap::tm_polygons(fill = "#00E5FF", col = "#00E5FF", lwd = 1,
+                    group = "Before filter only") +
+  tmap::tm_shape(before_box) +
+  tmap::tm_polygons(fill = "#00E5FF", fill_alpha = 0, col = "#00E5FF", lwd = 3,
                     group = "Before filter only") +
   tmap::tm_add_legend(type = "polygons", fill = c("red", "#00E5FF"),
     labels = c("After filter",
@@ -521,6 +533,18 @@ tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lw
     title = "MCD64A1 burned area (2000–2025)") +
   tmap::tm_scalebar(position = c("RIGHT", "BOTTOM"), text.size = 0.5) +
   tmap::tm_basemap("Esri.WorldImagery")
+
+# Square corners on the light blue outlines, so each box draws as a square.
+filter_leaflet <- tmap::tmap_leaflet(filter_map)
+for (k in seq_along(filter_leaflet$x$calls)) {
+  if (filter_leaflet$x$calls[[k]]$method != "addPolygons") next
+  style <- filter_leaflet$x$calls[[k]]$args[[4]]
+  if (identical(style$color[1], "#00E5FF")) {
+    style$lineJoin <- "miter"
+    filter_leaflet$x$calls[[k]]$args[[4]] <- style
+  }
+}
+filter_leaflet
 ```
 
 #### Matching FAOSTAT
