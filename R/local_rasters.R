@@ -122,7 +122,7 @@ clip_to_country <- function(r) {
 #' @param group        leaflet group (defaults to title)
 #' @param alpha        fill opacity; defaults to 0.7 to match original maps
 tm_local_categorical <- function(id, palette, title, group = NULL, alpha = 0.7) {
-  r   <- if (inherits(id, "SpatRaster")) id else local_raster(id)
+  r   <- clip_to_country(id)
   grp <- group %||% title
   r[is.na(r) | r == 0] <- NA
   tmap::tm_shape(r) +
@@ -141,7 +141,7 @@ tm_local_categorical <- function(id, palette, title, group = NULL, alpha = 0.7) 
 #' Single-colour mask layer (burn area overlays, active fire dots, etc.).
 #' Treats value 0 / NA as transparent.
 tm_local_mask <- function(id, colour, title, group = NULL, alpha = 0.7) {
-  r <- if (inherits(id, "SpatRaster")) id else local_raster(id)
+  r <- clip_to_country(id)
   r[is.na(r) | r == 0] <- NA
   grp <- group %||% title
   tmap::tm_shape(r) +
@@ -156,7 +156,7 @@ tm_local_mask <- function(id, colour, title, group = NULL, alpha = 0.7) {
 #' Continuous raster layer (dNBR, forest cover percent, etc.).
 tm_local_continuous <- function(id, palette_colours, title,
                                 breaks = NULL, group = NULL, alpha = 0.7) {
-  r   <- if (inherits(id, "SpatRaster")) id else local_raster(id)
+  r   <- clip_to_country(id)
   grp <- group %||% title
   scale <- if (is.null(breaks)) {
     tmap::tm_scale_continuous(values = palette_colours)

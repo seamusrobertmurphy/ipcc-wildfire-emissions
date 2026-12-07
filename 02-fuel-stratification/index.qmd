@@ -1208,7 +1208,7 @@ strata <- local_forest_strata()
 
 tmap::tmap_mode("view")
 tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lwd = 1.5) +
-  (tmap::tm_shape(strata) +
+  (tmap::tm_shape(clip_to_country(strata)) +
      tmap::tm_raster(
        col.scale  = tmap::tm_scale_categorical(
          values   = forest_strata_palette$colors,
