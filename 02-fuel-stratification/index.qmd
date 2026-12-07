@@ -312,10 +312,29 @@ source(here::here("R", "local_rasters.R"))
 if (!exists("aoi_country_sf")) aoi_country_sf <- local_aoi("country")
 if (!exists("aoi_states_sf"))  aoi_states_sf  <- local_aoi("states")
 
+# IGBP class names, from the Earth Engine catalogue entry for MODIS/061/MCD12Q1,
+# band LC_Type1: https://storage.googleapis.com/earthengine-stac/catalog/MODIS/MODIS_061_MCD12Q1.json
+igbp_labels <- c(
+  "1 Evergreen Needleleaf Forests", "2 Evergreen Broadleaf Forests",
+  "3 Deciduous Needleleaf Forests", "4 Deciduous Broadleaf Forests",
+  "5 Mixed Forests", "6 Closed Shrublands", "7 Open Shrublands",
+  "8 Woody Savannas", "9 Savannas", "10 Grasslands", "11 Permanent Wetlands",
+  "12 Croplands", "13 Urban and Built-up Lands",
+  "14 Cropland/Natural Vegetation Mosaics", "15 Permanent Snow and Ice",
+  "16 Barren", "17 Water Bodies")
+
 tmap::tmap_mode("view")
 tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lwd = 1.5) +
-  tm_local_categorical("mcd12q1_igbp_2020", igbp_palette,
-                       title = "IGBP 17-Class") +
+  # Classes 3 and 15 do not occur in Honduras. Fixing the levels at 1 to 17
+  # keeps every class on its own colour, and the legend lists only those drawn.
+  tmap::tm_shape(clip_to_country("mcd12q1_igbp_2020")) +
+  tmap::tm_raster(
+    col.scale  = tmap::tm_scale_categorical(
+      values = igbp_palette$colors, levels = 1:17, levels.drop = TRUE,
+      labels = igbp_labels, value.na = NA),
+    col.legend = tmap::tm_legend(title = "IGBP land cover (2020)"),
+    col_alpha  = 0.7,
+    group      = "IGBP 17-Class") +
   tmap::tm_scalebar(position = c("RIGHT", "BOTTOM"), text.size = 0.5) +
   tmap::tm_basemap("Esri.WorldImagery")
 })
@@ -1039,6 +1058,9 @@ if (file.exists(hansen_fp)) {
     tm_local_mask(agreement, "green", title = "Both") +
     tm_local_mask(modis_only, "blue", title = "Burned only") +
     tm_local_mask(glad_only, "red",  title = "Forested only") +
+    tmap::tm_add_legend(type = "polygons", fill = c("green", "blue", "red"),
+      labels = c("Burned and forested", "Burned only", "Forested only"),
+      title = "MCD64A1 burns (2000–2025), Hansen forest (2000)") +
     tmap::tm_basemap("Esri.WorldImagery")
 } else {
   htmltools::HTML("<em>Hansen GFC display COG pending export.</em>")

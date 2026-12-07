@@ -1300,6 +1300,9 @@ if (file.exists(hansen_fp)) {
                   group = "MCD64A1 only") +
     tm_local_mask(glad_only,  "red",   title = "Forested only",
                   group = "Hansen GFC only") +
+    tmap::tm_add_legend(type = "polygons", fill = c("green", "blue", "red"),
+      labels = c("Burned and forested", "Burned only", "Forested only"),
+      title = "MCD64A1 burns (2000–2025), Hansen forest (2000)") +
     tmap::tm_basemap("Esri.WorldImagery")
 } else {
   htmltools::HTML(paste0(
