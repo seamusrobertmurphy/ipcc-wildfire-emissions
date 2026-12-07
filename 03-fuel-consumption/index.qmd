@@ -607,26 +607,23 @@ tmap::tmap_mode("view")
 # --- Offline render -------------------------------------------------------
 
 local({
-# Reclass fuel consumption (t DM ha⁻¹) by IGBP class locally. Values
-# from IPCC 2019 Refinement Table 2.4 / 2.5 defaults.
 source(here::here("R", "palettes.R"))
 source(here::here("R", "local_rasters.R"))
 if (!exists("aoi_country_sf")) aoi_country_sf <- local_aoi("country")
 if (!exists("aoi_states_sf"))  aoi_states_sf  <- local_aoi("states")
 
-igbp <- local_raster("mcd12q1_igbp_2020")
-lookup <- matrix(c(
-  1, 100, 2, 100, 3,  90, 4,  80, 5,  70,   # forest
-  6,  50, 7,  40, 8,  20, 9,  15, 10, 10,   # savanna/grass
-  11, NA, 12, NA, 13, NA, 14, NA, 15, NA, 16, NA, 17, NA
-), ncol = 2, byrow = TRUE)
-fuel <- terra::classify(igbp, lookup, others = NA)
+# The fuel_burned image computed above, saved as an asset and downloaded
+# once. Burned pixels outside forest and savanna have no IPCC default and
+# are left blank.
+fuel <- local_ee_layer(fuel_burned$toFloat(), "fuel_consumption_burned_2010",
+                       aoi_country_ee$geometry(), datatype = "FLT4S")
+fuel[fuel == 0] <- NA
 
 tmap::tmap_mode("view")
 tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lwd = 1.5) +
   tm_local_continuous(fuel,
     palette_colours = c("#FFFF00", "#FF9900", "#FF0000", "#FF00FF"),
-    title = "Fuel consumption (t DM ha⁻¹)") +
+    title = "Fuel consumption 2010 (t DM ha⁻¹)") +
   tmap::tm_basemap("Esri.WorldImagery")
 })
 
@@ -698,22 +695,23 @@ source(here::here("R", "local_rasters.R"))
 if (!exists("aoi_country_sf")) aoi_country_sf <- local_aoi("country")
 if (!exists("aoi_states_sf"))  aoi_states_sf  <- local_aoi("states")
 
-igbp <- local_raster("mcd12q1_igbp_2020")
-savanna <- igbp >= 6 & igbp <= 10
-
-# Early dry season fuel = 40% of peak; late dry season = 80%. Values
-# illustrative, matching the original chunk's early/late split.
-early <- terra::ifel(savanna, 20, NA)
-late  <- terra::ifel(savanna, 40, NA)
+# The fuel_seasonal_burned image computed above, saved as an asset and
+# downloaded once. Early dry season burns carry 2.1 or 2.6 t DM ha⁻¹ and late
+# dry season burns 4.6 or 5.6. Savanna burns in other months carry 0.
+seasonal <- local_ee_layer(fuel_seasonal_burned$toFloat(),
+                           "fuel_seasonal_burned_2010",
+                           aoi_country_ee$geometry(), datatype = "FLT4S")
+early <- terra::ifel(seasonal > 0 & seasonal < 3, seasonal, NA)
+late  <- terra::ifel(seasonal > 4, seasonal, NA)
 
 tmap::tmap_mode("view")
 tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lwd = 1.5) +
   tm_local_continuous(early,
     palette_colours = c("#FFFF00", "#FF9900"),
-    title = "Early dry (t DM ha⁻¹)", group = "Early dry season") +
+    title = "Early dry 2010 (t DM ha⁻¹)", group = "Early dry season") +
   tm_local_continuous(late,
     palette_colours = c("#FF0000", "#FF00FF"),
-    title = "Late dry (t DM ha⁻¹)", group = "Late dry season") +
+    title = "Late dry 2010 (t DM ha⁻¹)", group = "Late dry season") +
   tmap::tm_basemap("Esri.WorldImagery")
 })
 

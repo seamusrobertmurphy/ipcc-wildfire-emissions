@@ -231,3 +231,58 @@ local_forest_strata <- function() {
   out[out == 0] <- NA
   out
 }
+
+#' Save an image that a chunk computed in Earth Engine as an asset in the
+#' book's asset folder, download the asset to data/rendered/, and return the
+#' file as a raster for mapping. Each step runs only when its output is
+#' missing, so the map shows exactly the image the chunk computed. The file
+#' uses the grid of the other book layers, UTM zone 16N at 500 m.
+#'
+#' @param image    ee$Image computed in the chunk
+#' @param id       name of the asset and of the file
+#' @param region   ee$Geometry of Honduras
+#' @param datatype terra data type of the saved file
+local_ee_layer <- function(image, id, region, datatype = "INT1U") {
+  fp <- here::here("data", "rendered", paste0(id, ".tif"))
+  if (!file.exists(fp)) {
+    ee       <- reticulate::import("ee")
+    asset_id <- paste0(load_manifest()$asset_root, "/", id)
+    grid     <- list(500, 0, 246000, 0, -500, 1928500)
+    have <- tryCatch({ ee$data$getAsset(asset_id); TRUE }, error = function(e) FALSE)
+    if (!have) {
+      task <- ee$batch$Export$image$toAsset(
+        image            = image,
+        description      = id,
+        assetId          = asset_id,
+        region           = region,
+        crs              = "EPSG:32616",
+        crsTransform     = grid,
+        pyramidingPolicy = list(.default = "mode"),
+        maxPixels        = 1e10
+      )
+      task$start()
+      repeat {
+        state <- task$status()$state
+        if (state %in% c("COMPLETED", "FAILED", "CANCELLED")) break
+        Sys.sleep(10)
+      }
+      if (state != "COMPLETED") {
+        stop(sprintf("Export of %s ended %s", id, state), call. = FALSE)
+      }
+    }
+    url <- ee$Image(asset_id)$getDownloadURL(list(
+      region = region, crs = "EPSG:32616", crs_transform = grid,
+      format = "GEO_TIFF"
+    ))
+    tmp <- tempfile(fileext = ".tif")
+    utils::download.file(url, tmp, mode = "wb", quiet = TRUE)
+    r <- terra::rast(tmp)
+    # Earth Engine writes blank pixels of a decimal image as minus infinity.
+    r <- terra::ifel(is.infinite(r), NA, r)
+    names(r) <- id
+    terra::writeRaster(r, fp, filetype = "COG",
+      datatype = datatype, gdal = c("COMPRESS=DEFLATE", "PREDICTOR=2"),
+      overwrite = TRUE)
+  }
+  local_raster(id)
+}

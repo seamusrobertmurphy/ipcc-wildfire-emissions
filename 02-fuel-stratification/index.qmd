@@ -445,6 +445,25 @@ cat("Forest area (approx):",
     round(as.integer(forest_count[["forest_mask"]]) * 25 / 1e3, 1),
     "thousand ha\n")
 
+# Load burned area from Chapter 1 (2020)
+mcd64 <- ee$ImageCollection("MODIS/061/MCD64A1")
+burned_2020 <- mcd64$
+  filterBounds(aoi_country_ee$geometry())$
+  filterDate("2020-01-01", "2020-12-31")
+
+# FAOSTAT quality filter (matching Ch1)
+faostat_filter <- function(image) {
+  unc  <- image$select("Uncertainty")
+  burn <- image$select("BurnDate")
+  mask <- unc$lt(20L)$And(burn$gt(0L))
+  image$updateMask(mask)
+}
+
+# Annual burned mask for 2020
+annual_burned_2020 <- burned_2020$
+  map(faostat_filter)$
+  select("BurnDate")$max()$gt(0L)$selfMask()
+
 # Visualize forest mask
 # --- Offline render -------------------------------------------------------
 
@@ -458,14 +477,19 @@ igbp <- local_raster("mcd12q1_igbp_2020")
 forest_mask <- igbp >= 1 & igbp <= 5
 forest_mask[!forest_mask] <- NA
 
+# The 2020 burns computed above, saved as an asset and downloaded once. The
+# later maps in this chapter read the same file.
+local_ee_layer(annual_burned_2020, "mcd64a1_burn_unc20_2020",
+               aoi_country_ee$geometry())
+
 tmap::tmap_mode("view")
 tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lwd = 1.5) +
   tm_local_mask(forest_mask, "#00FF00", title = "Forest (IGBP 1–5)") +
-  tm_local_mask("mcd64a1_burn_2000_2025_max", "red", title = "Burn Area",
+  tm_local_mask("mcd64a1_burn_unc20_2020", "red", title = "Burn Area",
                 group = "Burn Areas") +
   tmap::tm_add_legend(type = "fill", col = c("#00FF00", "red"),
     labels = c("Forest", "Burn Area"),
-    title  = "Forest mask + MCD64A1 burns") +
+    title  = "Forest mask + MCD64A1 burns (2020)") +
   tmap::tm_scalebar(position = c("RIGHT", "BOTTOM"), text.size = 0.5) +
   tmap::tm_basemap("Esri.WorldImagery")
 })
@@ -558,25 +582,6 @@ tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lw
 #| label: veg-forest-area-calc
 #| code-summary: "Calculate forest fire areas by type"
 
-# Load burned area from Chapter 1 (2020)
-mcd64 <- ee$ImageCollection("MODIS/061/MCD64A1")
-burned_2020 <- mcd64$
-  filterBounds(aoi_country_ee$geometry())$
-  filterDate("2020-01-01", "2020-12-31")
-
-# FAOSTAT quality filter (matching Ch1)
-faostat_filter <- function(image) {
-  unc  <- image$select("Uncertainty")
-  burn <- image$select("BurnDate")
-  mask <- unc$lt(20L)$And(burn$gt(0L))
-  image$updateMask(mask)
-}
-
-# Annual burned mask for 2020
-annual_burned_2020 <- burned_2020$
-  map(faostat_filter)$
-  select("BurnDate")$max()$gt(0L)$selfMask()
-
 # Overlay with vegetation masks
 htf_fires_2020    <- annual_burned_2020$updateMask(humid_tropical_forest)
 other_fires_2020  <- annual_burned_2020$updateMask(other_forest)
@@ -618,8 +623,8 @@ if (!exists("aoi_country_sf")) aoi_country_sf <- local_aoi("country")
 if (!exists("aoi_states_sf"))  aoi_states_sf  <- local_aoi("states")
 
 igbp <- local_raster("mcd12q1_igbp_2020")
-burn <- local_raster("mcd64a1_burn_2000_2025_max")
-forest_burn <- (igbp >= 1 & igbp <= 5) & !is.na(burn)
+burn <- local_raster("mcd64a1_burn_unc20_2020")
+forest_burn <- (igbp >= 1 & igbp <= 5) & !is.na(burn) & burn == 1
 forest_burn[!forest_burn] <- NA
 
 tmap::tmap_mode("view")
@@ -627,7 +632,7 @@ tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lw
   tm_local_mask(forest_burn, "#FF0000", title = "Forest burns") +
   tmap::tm_add_legend(type = "fill", col = "#FF0000",
     labels = "Forest ∩ Burn",
-    title  = "Forest burns 2000–2025") +
+    title  = "Forest burns 2020") +
   tmap::tm_scalebar(position = c("RIGHT", "BOTTOM"), text.size = 0.5) +
   tmap::tm_basemap("Esri.WorldImagery")
 })
@@ -704,11 +709,11 @@ savanna <- igbp >= 6 & igbp <= 10; savanna[!savanna] <- NA
 tmap::tmap_mode("view")
 tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lwd = 1.5) +
   tm_local_mask(savanna, "#FFFF00", title = "Savanna (IGBP 6–10)") +
-  tm_local_mask("mcd64a1_burn_2000_2025_max", "red", title = "Burn Area",
+  tm_local_mask("mcd64a1_burn_unc20_2020", "red", title = "Burn Area",
                 group = "Burn Areas") +
   tmap::tm_add_legend(type = "fill", col = c("#FFFF00", "red"),
     labels = c("Savanna / grassland", "Burn Area"),
-    title  = "Savanna mask + MCD64A1 burns") +
+    title  = "Savanna mask + MCD64A1 burns (2020)") +
   tmap::tm_scalebar(position = c("RIGHT", "BOTTOM"), text.size = 0.5) +
   tmap::tm_basemap("Esri.WorldImagery")
 })
@@ -1153,7 +1158,7 @@ tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lw
          value.na = NA),
        col.legend = tmap::tm_legend(title = "Forest Strata"),
        col_alpha  = 0.7)) +
-  tm_local_mask("mcd64a1_burn_2000_2025_max", "red", title = "Burn Area") +
+  tm_local_mask("mcd64a1_burn_unc20_2020", "red", title = "Burn Area") +
   tmap::tm_basemap("Esri.WorldImagery")
 })
 

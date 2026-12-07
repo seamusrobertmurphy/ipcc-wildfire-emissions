@@ -1133,29 +1133,24 @@ tmap::tmap_mode("view")
 # --- Offline render -------------------------------------------------------
 
 local({
-# Spatial emissions proxy: fuel consumption * burn mask. Uses the same
-# IGBP-based fuel lookup as chapter 3 and multiplies by the 25-year burn
-# composite. Values in t DM ha⁻¹ of biomass burned.
+# Biomass burned per hectare in 2010, the fuel_burned image from the inputs
+# chunk, saved as an asset and downloaded once. It is the same file as the
+# chapter 3 fuel consumption map. Burned pixels outside forest and savanna
+# have no IPCC default and are left blank.
 source(here::here("R", "palettes.R"))
 source(here::here("R", "local_rasters.R"))
 if (!exists("aoi_country_sf")) aoi_country_sf <- local_aoi("country")
 if (!exists("aoi_states_sf"))  aoi_states_sf  <- local_aoi("states")
 
-igbp <- local_raster("mcd12q1_igbp_2020")
-burn <- local_raster("mcd64a1_burn_2000_2025_max")
-lookup <- matrix(c(
-  1, 100, 2, 100, 3,  90, 4,  80, 5,  70,
-  6,  50, 7,  40, 8,  20, 9,  15, 10, 10,
-  11, NA, 12, NA, 13, NA, 14, NA, 15, NA, 16, NA, 17, NA
-), ncol = 2, byrow = TRUE)
-fuel <- terra::classify(igbp, lookup, others = NA)
-emissions <- fuel * burn
+emissions <- local_ee_layer(fuel_burned$toFloat(), "fuel_consumption_burned_2010",
+                            aoi_country_ee$geometry(), datatype = "FLT4S")
+emissions[emissions == 0] <- NA
 
 tmap::tmap_mode("view")
 tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lwd = 1.5) +
   tm_local_continuous(emissions,
     palette_colours = c("#FFFF00", "#FF9900", "#FF0000", "#FF00FF"),
-    title = "Biomass burned (t DM ha⁻¹)") +
+    title = "Biomass burned 2010 (t DM ha⁻¹)") +
   tmap::tm_basemap("Esri.WorldImagery")
 })
 
