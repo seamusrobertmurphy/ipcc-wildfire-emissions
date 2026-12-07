@@ -121,6 +121,9 @@ clip_to_country <- function(r) {
 # static plot mode (PDF).
 
 #' Categorical raster layer with a named palette (e.g. IGBP, IPCC climate).
+#' Colours and labels are listed for classes 1, 2, 3 and so on. The levels are
+#' fixed to those class numbers, so a class keeps its own colour when a lower
+#' class is absent, and the legend lists only the classes drawn.
 #'
 #' @param id           manifest layer id (resolved via local_raster())
 #' @param palette      list with $colors, optionally $min/$max and $labels
@@ -135,6 +138,8 @@ tm_local_categorical <- function(id, palette, title, group = NULL, alpha = 0.7) 
     tmap::tm_raster(
       col.scale  = tmap::tm_scale_categorical(
         values       = palette$colors,
+        levels       = seq_along(palette$colors),
+        levels.drop  = TRUE,
         value.na     = NA,
         labels       = palette$labels
       ),

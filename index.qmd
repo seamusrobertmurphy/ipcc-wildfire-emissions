@@ -287,14 +287,10 @@ sf::sf_use_s2(use_s2 = F)
 tmap::tmap_mode("view")
 tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lwd = 1.5) +
   tm_local_categorical("ipcc_soils_honduras", ipcc_soils_palette,
-                       title = "IPCC Soil Groups") +
+                       title = "IPCC Soil Classes (HWSD v2.0)") +
   tm_local_mask(all_years_burn, "red",
                 title = "Burn Area",
                 group = "Burn Areas (2000–2025)") +
-  tmap::tm_add_legend(type = "fill",
-    col    = ipcc_soils_palette$visible_colors,
-    labels = ipcc_soils_palette$visible_labels,
-    title  = "IPCC Soil Classes (HWSD v2.0)") +
   tmap::tm_add_legend(polygons = "fill", fill = "red",
     labels = "Burn Area", title = "MCD64A1 (2000–2025)") +
   tmap::tm_scalebar(position = c("RIGHT", "BOTTOM"), text.size = 0.5) +
