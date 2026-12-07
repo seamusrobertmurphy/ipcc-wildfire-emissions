@@ -32,24 +32,28 @@ ipcc_soils_palette <- list(
     "#D7D69D", "#676767", "#FFFFBD", "#9B9B9B", "#0083A8",
     "#8303A7", "#BDE7FF", "black"
   ),
-  # Classes 2, 3, 5, 6, 8, 10 and 11 are named from the colour pairs in
-  # visible_colors and visible_labels below. The other classes are not named
-  # in this project.
+  # Class names follow Sinitambirivoutin et al. (2024), Table A.1 and Fig. 3,
+  # https://doi.org/10.1016/j.catena.2024.108258. The paper gives no codes.
+  # Codes 2, 3, 5, 6, 8, 10 and 11 are named from the colour pairs in
+  # visible_colors and visible_labels below. Code 1 falls on the Greenland ice
+  # sheet and code 12 on Lago de Yojoa and Lake Victoria in the authors' image,
+  # users/ABC-Map/Soils/IPCC-Soils-2023. Codes 4, 7, 9 and 13 do not occur in
+  # Honduras and are not named here.
   labels = c(
-    "Class 1", "HAC — High activity clay", "LAC — Low activity clay",
-    "Class 4", "ORG — Organic soils", "POD — Spodic soils", "Class 7",
-    "SAN — Sandy soils", "Class 9", "VOL — Volcanic soils",
-    "WET — Wetland soils", "Class 12", "Class 13"
+    "Glaciers (GG)", "High activity clay (HAC)", "Low activity clay (LAC)",
+    "Class 4", "Organic soils (ORG)", "Spodic soils (POD)", "Class 7",
+    "Sandy soils (SAN)", "Class 9", "Volcanic soils (VOL)",
+    "Wetland soils (WET)", "Open water (WR)", "Class 13"
   ),
   visible_colors = c(
     "#A66F03", "#FFD27F", "#2A7200", "#D7D69D",
     "#FFFFBD", "#0083A8", "#8303A7"
   ),
   visible_labels = c(
-    "HAC — High activity clay", "LAC — Low activity clay",
-    "ORG — Organic soils",      "POD — Spodic soils",
-    "SAN — Sandy soils",        "VOL — Volcanic soils",
-    "WET — Wetland soils"
+    "High activity clay (HAC)", "Low activity clay (LAC)",
+    "Organic soils (ORG)",      "Spodic soils (POD)",
+    "Sandy soils (SAN)",        "Volcanic soils (VOL)",
+    "Wetland soils (WET)"
   )
 )
 

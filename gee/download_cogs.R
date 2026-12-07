@@ -122,6 +122,10 @@ download_layer <- function(spec) {
 
   message(sprintf("[pull] %s <- %s", id, asset_id))
   img <- ee$Image(asset_id)
+  # A layer whose manifest entry sets fill_masked gets that value in its blank
+  # cells before download. Without it, the blank sea cells of the soils layer
+  # were written as code 1, glaciers.
+  if (!is.null(spec$fill_masked)) img <- img$unmask(spec$fill_masked)
 
   # Display layers are fetched at 500 m unless the manifest sets
   # download_scale_m. A layer that keeps only its forest pixels must be fetched
