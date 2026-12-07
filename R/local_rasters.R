@@ -100,6 +100,13 @@ map_outline <- function(x, tolerance_m = 1000) {
   y
 }
 
+# Mask a raster, or a layer id, to the exact Honduras border for display.
+clip_to_country <- function(r) {
+  r   <- if (inherits(r, "SpatRaster")) r else local_raster(r)
+  aoi <- terra::project(terra::vect(local_aoi("country")), terra::crs(r))
+  terra::mask(terra::crop(r, aoi), aoi)
+}
+
 # --- tmap helpers ---------------------------------------------------------
 #
 # Every live-GEE map chunk is rewritten to use these. They take a manifest
@@ -115,7 +122,7 @@ map_outline <- function(x, tolerance_m = 1000) {
 #' @param group        leaflet group (defaults to title)
 #' @param alpha        fill opacity; defaults to 0.7 to match original maps
 tm_local_categorical <- function(id, palette, title, group = NULL, alpha = 0.7) {
-  r   <- local_raster(id)
+  r   <- if (inherits(id, "SpatRaster")) id else local_raster(id)
   grp <- group %||% title
   r[is.na(r) | r == 0] <- NA
   tmap::tm_shape(r) +

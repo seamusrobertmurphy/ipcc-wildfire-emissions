@@ -62,8 +62,8 @@ aoi_country_sf <- local_aoi("country")
 aoi_states_sf  <- local_aoi("states")
 
 lc_2020        <- local_raster("mcd12q1_igbp_2020")
-all_years_burn <- local_raster("mcd64a1_burn_2000_2025_max")
-burn_edges     <- local_burn_edges()
+all_years_burn <- clip_to_country("mcd64a1_burn_2000_2025_max")
+burn_edges     <- clip_to_country(local_burn_edges())
 ```
 
 ```{css, echo=FALSE, class.source = 'foldable'}
@@ -184,7 +184,7 @@ MODIS MCD64A1 C6.1 provides monthly burned area at 500 m from 2001–present. FA
 tmap::tmap_mode("view")
 tmap::tm_shape(map_outline(aoi_states_sf)) + tmap::tm_borders(col = "MAP_COLORS", lwd = 1) +
   tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lwd = 1.5) +
-  tm_local_categorical("ipcc_climate_zones_honduras", ipcc_climate_palette,
+  tm_local_categorical(clip_to_country("ipcc_climate_zones_honduras"), ipcc_climate_palette,
                        title = "IPCC Climate Zones") +
   tm_local_mask(all_years_burn, "red",
                 title = "Burn Area",
@@ -216,9 +216,9 @@ The IGBP 17-class land cover is reclassified into the three fire categories defi
 
 tmap::tmap_mode("view")
 tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lwd = 1.5) +
-  tm_local_categorical("mcd12q1_igbp_2020", igbp_palette,
+  tm_local_categorical(clip_to_country("mcd12q1_igbp_2020"), igbp_palette,
                        title = "IGBP 17-Class", group = "IGBP 17-Class") +
-  (tmap::tm_shape(local_fire_categories()) +
+  (tmap::tm_shape(clip_to_country(local_fire_categories())) +
      tmap::tm_raster(
        col.scale  = tmap::tm_scale_categorical(
          values = fire_categories_palette$colors,
@@ -266,7 +266,7 @@ Tables 2.4 and 2.6 stratify fuel consumption (M~B~) and combustion factors (C~f~
 
 tmap::tmap_mode("view")
 tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lwd = 1.5) +
-  (tmap::tm_shape(local_forest_strata()) +
+  (tmap::tm_shape(clip_to_country(local_forest_strata())) +
      tmap::tm_raster(
        col.scale  = tmap::tm_scale_categorical(
          values = forest_strata_palette$colors,
@@ -308,7 +308,7 @@ sf::sf_use_s2(use_s2 = F)
 
 tmap::tmap_mode("view")
 tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lwd = 1.5) +
-  tm_local_categorical("ipcc_soils_honduras", ipcc_soils_palette,
+  tm_local_categorical(clip_to_country("ipcc_soils_honduras"), ipcc_soils_palette,
                        title = "IPCC Soil Groups") +
   tm_local_mask(all_years_burn, "red",
                 title = "Burn Area",
