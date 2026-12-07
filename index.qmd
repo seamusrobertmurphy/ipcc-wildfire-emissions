@@ -63,7 +63,6 @@ aoi_states_sf  <- local_aoi("states")
 
 lc_2020        <- local_raster("mcd12q1_igbp_2020")
 all_years_burn <- local_raster("mcd64a1_burn_2000_2025_max")
-burn_edges     <- local_burn_edges()
 ```
 
 ```{css, echo=FALSE, class.source = 'foldable'}
@@ -189,9 +188,6 @@ tmap::tm_shape(map_outline(aoi_states_sf)) + tmap::tm_borders(col = "MAP_COLORS"
   tm_local_mask(all_years_burn, "red",
                 title = "Burn Area",
                 group = "Burn Areas (2000–2025)") +
-  tm_local_mask(burn_edges, "#FFFF00",
-                title = "Burn Edges",
-                group = "Burn Areas (2000–2025)") +
   tmap::tm_add_legend(polygons = "fill", fill = "red",
     labels = "Burn Area", title = "MCD64A1 (2000–2025)") +
   tmap::tm_scalebar(position = c("RIGHT", "BOTTOM"), text.size = 0.5) +
@@ -225,9 +221,6 @@ tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lw
        group      = "IPCC Fire Categories")) +
   tm_local_mask(all_years_burn, "red",
                 title = "Burn Area",
-                group = "Burn Areas (2000–2025)") +
-  tm_local_mask(burn_edges, "#FFFF00",
-                title = "Burn Edges",
                 group = "Burn Areas (2000–2025)") +
   tmap::tm_add_legend(polygons = "fill", fill = "red",
     labels = "Burn Area", title = "MCD64A1 (2000–2025)") +
@@ -270,9 +263,6 @@ tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lw
   tm_local_mask(all_years_burn, "red",
                 title = "Burn Area",
                 group = "Burn Areas (2000-2025)") +
-  tm_local_mask(burn_edges, "#FFFF00",
-                title = "Burn Edges",
-                group = "Burn Areas (2000-2025)") +
   tmap::tm_add_legend(polygons = "fill", fill = "red",
     labels = "Burn Area", title = "MCD64A1 (2020-2025)") +
   tmap::tm_scalebar(position = c("RIGHT", "BOTTOM"), text.size = 0.5) +
@@ -301,9 +291,6 @@ tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lw
   tm_local_mask(all_years_burn, "red",
                 title = "Burn Area",
                 group = "Burn Areas (2000–2025)") +
-  tm_local_mask(burn_edges, "#FFFF00",
-                title = "Burn Edges",
-                group = "Burn Areas (2020-2025)") +
   tmap::tm_add_legend(type = "fill",
     col    = ipcc_soils_palette$visible_colors,
     labels = ipcc_soils_palette$visible_labels,
