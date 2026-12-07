@@ -347,7 +347,7 @@ Getting started:
 R/reticulate setup (used throughout this eBook):
 
 ``` r
-reticulate::use_python("/opt/local/bin/python", required = TRUE)
+reticulate::use_python("/opt/local/bin/python3", required = TRUE)
 ee <- reticulate::import("ee")
 ee$Initialize(project = "your-project-id")
 ```
@@ -422,7 +422,7 @@ knitr::opts_chunk$set(
 
 
 # Point runtime to preferred python kernel
-reticulate::use_python("/opt/local/bin/python", required = T)
+reticulate::use_python("/opt/local/bin/python3", required = T)
 
 # GEE initialisation and authentication
 ee <- reticulate::import("ee")

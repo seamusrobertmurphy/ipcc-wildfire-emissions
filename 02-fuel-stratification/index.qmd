@@ -68,7 +68,7 @@ sf::sf_use_s2(use_s2 = F)
 knitr::opts_knit$set(root.dir = here::here()) 
 
 # Point environment to your configured python
-reticulate::use_python("/opt/local/bin/python", required=T)
+reticulate::use_python("/opt/local/bin/python3", required=T)
 
 # Initialise Earth Engine
 ee <- reticulate::import("ee")
@@ -187,7 +187,7 @@ with IPCC 2006 Guidelines [@ipccChapter3Consistent2006]:
 #| error: false
 
 # Point environment to your configured python
-reticulate::use_python("/opt/local/bin/python", required=T)
+reticulate::use_python("/opt/local/bin/python3", required=T)
 
 # Initialise Earth Engine
 ee <- reticulate::import("ee")

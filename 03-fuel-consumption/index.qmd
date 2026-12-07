@@ -468,7 +468,7 @@ write.csv(
 #| error: false
 
 # Point environment to your configured python
-reticulate::use_python("/opt/local/bin/python", required=T)
+reticulate::use_python("/opt/local/bin/python3", required=T)
 
 # Initialise Earth Engine
 ee <- reticulate::import("ee")
