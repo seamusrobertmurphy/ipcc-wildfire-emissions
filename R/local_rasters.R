@@ -82,6 +82,12 @@ local_aoi <- function(level = c("country", "states")) {
 # thinned to at most this many cells, and borders are simplified for display.
 tmap::tmap_options(raster.max_cells = 2e5)
 
+# Every web map opens on mainland Honduras and the Bay Islands. Without this,
+# the view stretches to the Swan Islands at 17.4 N, 83.9 W. The box sets only
+# where the map opens, and every layer is still drawn whole.
+tmap::tmap_options(bbox = sf::st_bbox(
+  c(xmin = -89.4, ymin = 12.95, xmax = -83.1, ymax = 16.55), crs = 4326))
+
 map_outline <- function(x, tolerance_m = 1000) {
   y <- sf::st_transform(x, 32616)
   y <- sf::st_simplify(y, preserveTopology = TRUE, dTolerance = tolerance_m)
