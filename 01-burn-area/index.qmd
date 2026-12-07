@@ -349,7 +349,7 @@ FAOSTAT's methods note for its Fires domain, released in October 2026, set the f
 
 The note did not name the layer that holds this percentage. MCD64A1 has one uncertainty layer, and its user guide defined it as "Estimated uncertainty in date of burn, in days" [@giglio2021collection61, p. 10]. The filter therefore kept a burned pixel when its burn date was known to within 20 days.
 
-The filter was applied to each monthly image before the months were combined. The map shows every burned pixel in red and each burn the filter removed as a cyan point.
+The filter was applied to each monthly image before the months were combined.
 
 ```{r}
 #| label: faostat-filter
@@ -369,6 +369,11 @@ mcd64_faostat <- burned_area$map(applyFAOSTATFilter)
 cat("FAOSTAT-filtered collection size:",
     mcd64_faostat$size()$getInfo(), "images\n")
 ```
+
+
+Three methods were tested against FAOSTAT's published burned area for Honduras. The first applied the 20-day filter to each monthly image and counted every monthly burn, so a pixel that burned in two months counted twice. The second applied the same filter but counted each burned pixel once a year. The third counted each pixel once a year without the filter. All three took land cover from the MCD12Q1 map of the same year, or of the previous year for 2023 and 2024. Forest fires covered IGBP classes 1 to 5 and savanna fires classes 6 to 10.
+
+The map shows the burned area from 2000 to 2025 after the filter in red. Burns that only the unfiltered data held are drawn on top in light blue, with a thick outline so they show at the country view.
 
 ::: {.callout-note collapse="false"}
 ## Uncertainty Filter
@@ -468,35 +473,63 @@ if (!file.exists(removed_csv)) {
   write.csv(do.call(rbind, removed), removed_csv, row.names = FALSE)
 }
 removed_df <- read.csv(removed_csv)
-removed_sf <- sf::st_as_sf(removed_df, coords = c("lon", "lat"), crs = 4326)
-cat("Pixels removed by the 20-day filter, 2000-2025:", nrow(removed_df), "\n")
+
+# Pixels that drop out of the 2000-2025 burned area map, because none of
+# their burns passed the filter in any year.
+lost_csv <- here::here("data", "rendered", "mcd64a1_unc20_lost.csv")
+if (!file.exists(lost_csv)) {
+  # MODIS MCD64A1 Version 6.1 Burned Area, Earth Engine collection MODIS/061/MCD64A1.
+  # No link is recorded in gee/layer_manifest.yaml, row mcd64a1_burn_2000_2025_max.
+  mcd <- ee$ImageCollection("MODIS/061/MCD64A1")$filterDate("2000-01-01", "2026-01-01")
+  burned <- mcd$map(function(i) i$select("BurnDate")$gt(0L))$max()
+  kept   <- mcd$map(function(i) i$select("BurnDate")$gt(0L)$
+                      And(i$select("Uncertainty")$lt(20L)))$max()
+  fc <- burned$And(kept$Not())$selfMask()$rename("lost")$sample(
+    region = aoi_country_ee$geometry(), projection = modis_proj,
+    scale = modis_proj$nominalScale(), geometries = TRUE)$getInfo()
+  write.csv(do.call(rbind, lapply(fc$features, function(f) data.frame(
+    lon = f$geometry$coordinates[[1]], lat = f$geometry$coordinates[[2]]))),
+    lost_csv, row.names = FALSE)
+}
+lost_df <- read.csv(lost_csv)
+
+# Each removed burn drawn as its 463 m MODIS grid square, built in the
+# MODIS sinusoidal projection so the square matches the pixel.
+sinusoidal <- "+proj=sinu +lon_0=0 +x_0=0 +y_0=0 +R=6371007.181 +units=m +no_defs"
+before_only <- unique(removed_df[, c("lon", "lat")]) |>
+  sf::st_as_sf(coords = c("lon", "lat"), crs = 4326) |>
+  sf::st_transform(sinusoidal) |>
+  sf::st_buffer(463.3127 / 2, endCapStyle = "SQUARE") |>
+  sf::st_transform(4326)
+cat("Burns removed by the 20-day filter, 2000-2025:", nrow(removed_df), "\n")
+cat("Pixels that drop out of the 2000-2025 map:", nrow(lost_df), "\n")
 
 # --- Offline render -------------------------------------------------------
-burn <- local_raster("mcd64a1_burn_2000_2025_max")
+burn    <- local_raster("mcd64a1_burn_2000_2025_max")
+after_r <- burn
+after_r[terra::cellFromXY(after_r, as.matrix(lost_df[, c("lon", "lat")]))] <- NA
 
 tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lwd = 1.5) +
-  tm_local_mask(burn, "red", title = "Burned", alpha = 1,
-                group = "Burned, before filter") +
-  tmap::tm_shape(removed_sf) +
-  tmap::tm_symbols(fill = "cyan", col = "black", size = 0.7, lwd = 1.5,
-                   group = "Removed by filter") +
-  tmap::tm_add_legend(type = "polygons", fill = "red",
-    labels = "Burned, before filter", title = "MCD64A1 (2000–2025)") +
-  tmap::tm_add_legend(type = "symbols", fill = "cyan", col = "black",
-    labels = sprintf("Removed by filter (%d)", nrow(removed_df)),
-    title = "Uncertainty 20 days or more") +
+  tm_local_mask(after_r, "red", title = "After filter", alpha = 1,
+                group = "After filter") +
+  tmap::tm_shape(before_only) +
+  tmap::tm_polygons(fill = "#00E5FF", col = "#00E5FF", lwd = 5,
+                    group = "Before filter only") +
+  tmap::tm_add_legend(type = "polygons", fill = c("red", "#00E5FF"),
+    labels = c("After filter",
+               sprintf("Before filter only (%d burns)", nrow(removed_df))),
+    title = "MCD64A1 burned area (2000–2025)") +
   tmap::tm_scalebar(position = c("RIGHT", "BOTTOM"), text.size = 0.5) +
   tmap::tm_basemap("Esri.WorldImagery")
-
 ```
 
 #### Matching FAOSTAT
 
-The same filter, with two more settings, reproduced FAOSTAT's published burned area for Honduras (@tbl-faostat-match). Each burned pixel was counted once a year, even when it burned in two months. Land cover came from the MCD12Q1 map of the same year. For 2023 and 2024, FAOSTAT's figures matched only the previous year's map. Forest fires covered IGBP classes 1 to 5 and savanna fires classes 6 to 10.
+@tbl-faostat-match compares FAOSTAT's burned area for Honduras with each of the three methods, year by year.
 
 ```{r}
 #| label: tbl-faostat-match
-#| tbl-cap: "Burned area in Honduras (ha) from FAOSTAT and from MCD64A1 with the 20-day filter. Difference is this book's value minus FAOSTAT's, as a share of FAOSTAT's."
+#| tbl-cap: "Burned area in Honduras from FAOSTAT (ha) and the difference of each method from it (%). Monthly counted every monthly burn with the 20-day filter. Once a year counted each burned pixel once a year with the filter. No filter counted each pixel once a year without it. The last row gives the mean absolute difference."
 #| code-summary: "Reproduce FAOSTAT burned area"
 
 match_csv <- here::here("data", "rendered", "faostat_burned_area_match.csv")
@@ -509,26 +542,38 @@ if (!file.exists(match_csv)) {
   lcc  <- ee$ImageCollection("MODIS/061/MCD12Q1")
   area <- ee$Image$pixelArea()$divide(1e4)
   rows <- lapply(2001:2024, function(y) {
+    lc_of <- function(yr) lcc$filterDate(sprintf("%d-01-01", yr),
+      sprintf("%d-12-31", yr))$first()$select("LC_Type1")
     lc_year <- if (y >= 2023) y - 1L else y
-    lc <- lcc$filterDate(sprintf("%d-01-01", lc_year), sprintf("%d-12-31", lc_year))$
-      first()$select("LC_Type1")
+    lc      <- lc_of(lc_year)
+    lc_same <- lc_of(y)
     forest  <- lc$gte(1L)$And(lc$lte(5L))
     savanna <- lc$gte(6L)$And(lc$lte(10L))
+    forest_same  <- lc_same$gte(1L)$And(lc_same$lte(5L))
+    savanna_same <- lc_same$gte(6L)$And(lc_same$lte(10L))
     m <- mcd$filterDate(sprintf("%d-01-01", y), sprintf("%d-01-01", y + 1L))
     burned <- m$map(function(i) i$select("BurnDate")$gt(0L))$max()
-    kept   <- m$map(function(i) i$select("BurnDate")$gt(0L)$
-                      And(i$select("Uncertainty")$lt(20L)))$max()
+    passes <- m$map(function(i) i$select("BurnDate")$gt(0L)$
+                      And(i$select("Uncertainty")$lt(20L)))
+    kept         <- passes$max()  # each pixel once a year
+    kept_monthly <- passes$sum()  # every monthly burn
     img <- ee$Image$cat(list(
       burned$And(forest)$multiply(area)$rename("forest_unfiltered"),
       burned$And(savanna)$multiply(area)$rename("savanna_unfiltered"),
       kept$And(forest)$multiply(area)$rename("forest"),
-      kept$And(savanna)$multiply(area)$rename("savanna")))
+      kept$And(savanna)$multiply(area)$rename("savanna"),
+      kept_monthly$multiply(forest)$multiply(area)$rename("forest_monthly"),
+      kept_monthly$multiply(savanna)$multiply(area)$rename("savanna_monthly"),
+      kept$And(forest_same)$multiply(area)$rename("forest_same_lc"),
+      kept$And(savanna_same)$multiply(area)$rename("savanna_same_lc")))
     s <- img$reduceRegion(reducer = ee$Reducer$sum(),
       geometry = aoi_country_ee$geometry(), crs = modis_proj,
       scale = modis_proj$nominalScale(), maxPixels = 1e10)$getInfo()
     data.frame(year = y, land_cover_year = lc_year, forest = s$forest,
       savanna = s$savanna, forest_unfiltered = s$forest_unfiltered,
-      savanna_unfiltered = s$savanna_unfiltered)
+      savanna_unfiltered = s$savanna_unfiltered,
+      forest_monthly = s$forest_monthly, savanna_monthly = s$savanna_monthly,
+      forest_same_lc = s$forest_same_lc, savanna_same_lc = s$savanna_same_lc)
   })
   write.csv(do.call(rbind, rows), match_csv, row.names = FALSE)
 }
@@ -543,25 +588,46 @@ fao <- reshape(fao[, c("year", "item", "value")], idvar = "year",
 names(fao) <- c("year", "fao_forest", "fao_savanna")
 cmp <- merge(fao, ours, by = "year")
 pct <- function(a, b) round((a - b) / b * 100, 2)
-cmp$forest_diff  <- pct(cmp$forest, cmp$fao_forest)
-cmp$savanna_diff <- pct(cmp$savanna, cmp$fao_savanna)
+cmp$forest_m_diff  <- pct(cmp$forest_monthly,     cmp$fao_forest)
+cmp$forest_diff    <- pct(cmp$forest,             cmp$fao_forest)
+cmp$forest_0_diff  <- pct(cmp$forest_unfiltered,  cmp$fao_forest)
+cmp$savanna_m_diff <- pct(cmp$savanna_monthly,    cmp$fao_savanna)
+cmp$savanna_diff   <- pct(cmp$savanna,            cmp$fao_savanna)
+cmp$savanna_0_diff <- pct(cmp$savanna_unfiltered, cmp$fao_savanna)
+diff_cols <- c("forest_m_diff", "forest_diff", "forest_0_diff",
+               "savanna_m_diff", "savanna_diff", "savanna_0_diff")
+mean_abs <- sapply(diff_cols, function(k) mean(abs(cmp[[k]])))
 fit <- list(
-  forest   = mean(abs(cmp$forest_diff)),
-  savanna  = mean(abs(cmp$savanna_diff)),
-  worst    = max(abs(c(cmp$forest_diff, cmp$savanna_diff))),
-  forest0  = mean(abs(pct(cmp$forest_unfiltered, cmp$fao_forest))),
-  savanna0 = mean(abs(pct(cmp$savanna_unfiltered, cmp$fao_savanna))))
+  forest = mean_abs[["forest_diff"]], savanna = mean_abs[["savanna_diff"]],
+  forest_m = mean_abs[["forest_m_diff"]], savanna_m = mean_abs[["savanna_m_diff"]],
+  forest0 = mean_abs[["forest_0_diff"]], savanna0 = mean_abs[["savanna_0_diff"]],
+  worst   = max(abs(c(cmp$forest_diff, cmp$savanna_diff))),
+  lc_prev = cmp$forest_diff[cmp$year %in% 2023:2024],
+  lc_same = pct(cmp$forest_same_lc, cmp$fao_forest)[cmp$year %in% 2023:2024])
 
-tab <- cmp[, c("year", "fao_forest", "forest", "forest_diff",
-               "fao_savanna", "savanna", "savanna_diff")]
+tab <- cmp[, c("year", "fao_forest", "forest_m_diff", "forest_diff", "forest_0_diff",
+               "fao_savanna", "savanna_m_diff", "savanna_diff", "savanna_0_diff")]
 tab$year <- as.character(tab$year)
+mean_row <- tab[1, ]
+mean_row[1, ] <- NA
+mean_row$year <- "Mean absolute"
+mean_row[diff_cols] <- as.list(round(mean_abs, 2))
+tab <- rbind(tab, mean_row)
+options(knitr.kable.NA = "")
 knitr::kable(tab,
-  col.names = c("Year", "FAOSTAT forest", "This book", "Difference (%)",
-                "FAOSTAT savanna", "This book", "Difference (%)"),
-  format.args = list(big.mark = ","), digits = c(0, 0, 0, 2, 0, 0, 2))
+  col.names = c("Year", "FAOSTAT forest (ha)", "Monthly (%)", "Once a year (%)",
+                "No filter (%)", "FAOSTAT savanna (ha)", "Monthly (%)",
+                "Once a year (%)", "No filter (%)"),
+  format.args = list(big.mark = ","), digits = c(0, 0, 2, 2, 2, 0, 2, 2, 2))
 ```
 
-With the filter, forest burned area differed from FAOSTAT by `r sprintf("%.2f", fit$forest)` per cent on average and savanna by `r sprintf("%.2f", fit$savanna)` per cent. The largest difference in any year was `r sprintf("%.1f", fit$worst)` per cent. Without the filter, the averages were `r sprintf("%.2f", fit$forest0)` and `r sprintf("%.2f", fit$savanna0)` per cent, so the filter brought the figures slightly closer to FAOSTAT's. It changed them little because, from 2000 to 2025, only `r nrow(removed_df)` pixel burns failed it.
+The second method, the 20-day filter with each pixel counted once a year, matched FAOSTAT. Its forest burned area differed from FAOSTAT by `r sprintf("%.2f", fit$forest)` per cent on average and its savanna by `r sprintf("%.2f", fit$savanna)` per cent. The largest difference in any year was `r sprintf("%.1f", fit$worst)` per cent. Counting every monthly burn gave average differences of `r sprintf("%.2f", fit$forest_m)` and `r sprintf("%.2f", fit$savanna_m)` per cent. Leaving out the filter gave `r sprintf("%.2f", fit$forest0)` and `r sprintf("%.2f", fit$savanna0)` per cent, so the filter brought the figures slightly closer. For 2023 and 2024, FAOSTAT's figures matched the previous year's land cover map. With that map, forest differed by `r sprintf("%.2f", fit$lc_prev[1])` and `r sprintf("%.2f", fit$lc_prev[2])` per cent, against `r sprintf("%.1f", fit$lc_same[1])` and `r sprintf("%.1f", fit$lc_same[2])` per cent with the same year's map.
+
+::: {.callout-note collapse="false"}
+## Percentage or days
+
+This match held although FAOSTAT's methods note described the threshold incorrectly, as "a percentage uncertainty lower than 20 percent" [@faoFiresMethodNote2026, p. 2]. The MCD64A1 layer it filters records days, not a percentage [@giglio2021collection61, p. 10]. FAOSTAT's published figures were reproduced by keeping burns whose date was known to within 20 days.
+:::
 
 ### Uncertainty Quantification {#sec-ba-uncertainty-quant}
 
