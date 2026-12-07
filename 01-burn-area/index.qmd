@@ -1294,13 +1294,13 @@ if (file.exists(hansen_fp)) {
   glad_only  <- hansen * (1 - ba2); glad_only[glad_only == 0] <- NA
 
   tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lwd = 1.5) +
-    tm_local_mask(agreement,  "green", title = "Burned & forested",
+    tm_local_mask(agreement,  "#FFFF00", title = "Burned & forested",
                   group = "Both layers") +
-    tm_local_mask(modis_only, "blue",  title = "Burned only",
+    tm_local_mask(modis_only, "#FF0000", title = "Burned only",
                   group = "MCD64A1 only") +
-    tm_local_mask(glad_only,  "red",   title = "Forested only",
+    tm_local_mask(glad_only,  "#00FF00", title = "Forested only",
                   group = "Hansen GFC only") +
-    tmap::tm_add_legend(type = "polygons", fill = c("green", "blue", "red"),
+    tmap::tm_add_legend(type = "polygons", fill = c("#FFFF00", "#FF0000", "#00FF00"),
       labels = c("Burned and forested", "Burned only", "Forested only"),
       title = "MCD64A1 burns (2000–2025), Hansen forest (2000)") +
     tmap::tm_basemap("Esri.WorldImagery")

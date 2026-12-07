@@ -8,7 +8,9 @@ ipcc_climate_palette <- list(
   min    = 1L,
   max    = 12L,
   colors = c(
-    "#8B4513", "#1B9E77", "#66A61E", "#E6AB02",
+    # The four tropical zones, the only ones near Honduras, use bright colours
+    # that stand out on satellite imagery and from the red burns drawn on top.
+    "#FFFF00", "#00FFFF", "#00FF00", "#FF9900",
     "#7570B3", "#A6761D", "#4682B4", "#87CEEB",
     "#006400", "#8FBC8F", "#B0B0B0", "#E0E0E0"
   ),
@@ -76,7 +78,7 @@ fire_categories_palette <- list(
 forest_strata_palette <- list(
   min    = 1L,
   max    = 4L,
-  colors = c("#006400", "#9ACD32", "#DAA520", "#4682B4"),
+  colors = c("#00FF00", "#FFFF00", "#00FFFF", "#FF00FF"),
   labels = c(
     "Tropical Moist (M₂ 120–164 t/ha)",
     "Tropical Dry (M₂ 84 t/ha)",

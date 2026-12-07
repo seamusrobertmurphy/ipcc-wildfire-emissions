@@ -624,7 +624,7 @@ fuel <- terra::classify(igbp, lookup, others = NA)
 tmap::tmap_mode("view")
 tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lwd = 1.5) +
   tm_local_continuous(fuel,
-    palette_colours = c("#fee08b", "#fdae61", "#f46d43", "#d73027"),
+    palette_colours = c("#FFFF00", "#FF9900", "#FF0000", "#FF00FF"),
     title = "Fuel consumption (t DM ha⁻¹)") +
   tmap::tm_basemap("Esri.WorldImagery")
 })
@@ -708,10 +708,10 @@ late  <- terra::ifel(savanna, 40, NA)
 tmap::tmap_mode("view")
 tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lwd = 1.5) +
   tm_local_continuous(early,
-    palette_colours = c("#fff5b8", "#fdae61"),
+    palette_colours = c("#FFFF00", "#FF9900"),
     title = "Early dry (t DM ha⁻¹)", group = "Early dry season") +
   tm_local_continuous(late,
-    palette_colours = c("#fdae61", "#a50026"),
+    palette_colours = c("#FF0000", "#FF00FF"),
     title = "Late dry (t DM ha⁻¹)", group = "Late dry season") +
   tmap::tm_basemap("Esri.WorldImagery")
 })
