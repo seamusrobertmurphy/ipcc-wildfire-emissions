@@ -987,88 +987,6 @@ until more validation data available
 
 ## Multi-Source Validation {#sec-veg-validation}
 
-### GLAD Forest Height Validation {#sec-veg-glad-height}
-
-```{r}
-#| eval: true 
-#| label: veg-glad-height-validation
-#| code-summary: "Validate forest classification with GLAD canopy height"
-
-# GLAD canopy height in GEE 
-glad_height <- ee$Image("UMD/hansen/global_forest_change_2024_v1_12")$
-  select("treecover2000")$
-  clip(aoi_country_ee$geometry())
-
-# Forest threshold: > 25% canopy cover (Hansen definition)
-glad_forest <- glad_height$gt(25L)
-
-# Compare with MODIS forest mask
-modis_forest_binary <- forest_mask$unmask(0L)
-glad_forest_binary  <- glad_forest$unmask(0L)
-
-agreement  <- modis_forest_binary$And(glad_forest_binary)
-modis_only <- modis_forest_binary$And(glad_forest_binary$Not())
-glad_only  <- glad_forest_binary$And(modis_forest_binary$Not())
-
-val_stats <- ee$Image$cat(
-  agreement$rename("agree"),
-  modis_only$rename("modis_only"),
-  glad_only$rename("glad_only")
-)$reduceRegion(
-  reducer   = ee$Reducer$sum(),
-  geometry  = aoi_country_ee$geometry(),
-  scale     = 500L,
-  maxPixels = 1e9
-)$getInfo()
-
-total <- as.integer(val_stats$agree %||% 0) +
-  as.integer(val_stats$modis_only %||% 0) +
-  as.integer(val_stats$glad_only %||% 0)
-
-cat("Honduras — Forest Classification Agreement\n")
-cat("  Both agree (forest):  ", val_stats$agree, "pixels\n")
-cat("  MODIS-only forest:    ", val_stats$modis_only, "pixels\n")
-cat("  Hansen-only forest:   ", val_stats$glad_only, "pixels\n")
-if (total > 0) {
-  cat("  Agreement rate:       ",
-      round(as.integer(val_stats$agree %||% 0) / total * 100, 1), "%\n")
-}
-
-# Visualize agreement
-# --- Offline render (graceful fallback while Hansen COG exports) ---------
-
-local({
-source(here::here("R", "palettes.R"))
-source(here::here("R", "local_rasters.R"))
-if (!exists("aoi_country_sf")) aoi_country_sf <- local_aoi("country")
-if (!exists("aoi_states_sf"))  aoi_states_sf  <- local_aoi("states")
-
-hansen_fp <- here::here("data", "rendered", "hansen_forest_cover_2020_display.tif")
-if (file.exists(hansen_fp)) {
-  ba     <- local_raster("mcd64a1_burn_2000_2025_max")
-  hansen <- local_raster("hansen_forest_cover_2020_display")
-  ba2    <- terra::resample(ba, hansen, method = "near")
-  ba2[is.na(ba2)] <- 0
-  hansen[is.na(hansen)] <- 0
-  agreement <- ba2 * hansen; agreement[agreement == 0] <- NA
-  modis_only <- ba2 * (1 - hansen); modis_only[modis_only == 0] <- NA
-  glad_only  <- hansen * (1 - ba2); glad_only[glad_only == 0] <- NA
-
-  tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lwd = 1.5) +
-    tm_local_mask(agreement, "#FFFF00", title = "Both") +
-    tm_local_mask(modis_only, "#FF0000", title = "Burned only") +
-    tm_local_mask(glad_only, "#00FF00",  title = "Forested only") +
-    tmap::tm_add_legend(type = "polygons", fill = c("#FFFF00", "#FF0000", "#00FF00"),
-      labels = c("Burned and forested", "Burned only", "Forested only"),
-      title = "MCD64A1 burns (2000–2025), Hansen forest (2000)") +
-    tmap::tm_basemap("Esri.WorldImagery")
-} else {
-  htmltools::HTML("<em>Hansen GFC display COG pending export.</em>")
-}
-})
-
-```
-
 ### ESA WorldCover Validation {#sec-veg-esri-validation}
 
 ```{r}
@@ -1091,7 +1009,8 @@ esa_forest <- esa_2020$eq(10L)
 esa_savanna <- esa_2020$eq(20L)$Or(esa_2020$eq(30L))
 
 # Compare ESA forest with MODIS forest
-esa_forest_binary <- esa_forest$unmask(0L)
+esa_forest_binary   <- esa_forest$unmask(0L)
+modis_forest_binary <- forest_mask$unmask(0L)
 
 agree_esa  <- modis_forest_binary$And(esa_forest_binary)
 modis_esa  <- modis_forest_binary$And(esa_forest_binary$Not())
@@ -1279,8 +1198,7 @@ knitr::kable(output_table,caption = "2020 Vegetation Classification Output",digi
     Other), Savanna, Organic Soils
 3.  Climate stratification required for accurate fuel
     consumption assignment
-4.  Validation using Hansen forest cover and ESA WorldCover
-    reduces uncertainty
+4.  Validation using ESA WorldCover reduces uncertainty
 5.  Uncertainty \~±15-20% in vegetation classification
     acceptable for Tier 1
 

@@ -1319,7 +1319,7 @@ IPCC Good Practice Guidance requires documentation of:
     -   Major contributors: Fuel loads, combustion factors
     -   Monte Carlo analysis performed
 5.  QA/QC procedures:
-    -   Multi-source validation (GLAD, ESRI)
+    -   Validation against ESA WorldCover
     -   Time series consistency checks
     -   Comparison with independent estimates
 6.  Recalculations:

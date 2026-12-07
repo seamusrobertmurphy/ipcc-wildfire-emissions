@@ -10,8 +10,8 @@ suppressPackageStartupMessages({
   library(yaml)
 })
 
-# Large rasters, such as the 100 m Hansen mask, make terra print progress
-# bars, which would appear in the book under the map.
+# Large rasters make terra print progress bars, which would appear in the
+# book under a map.
 terra::terraOptions(progress = 0)
 
 .manifest_cache <- new.env(parent = emptyenv())

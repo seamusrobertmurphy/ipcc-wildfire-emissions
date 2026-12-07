@@ -1225,95 +1225,6 @@ pixel_area_manual <- calculatePixelArea()
 
 ## Multi-Source Validation {#sec-ba-validation}
 
-### GLAD Comparison {#sec-ba-glad-comparison}
-
-```{r}
-#| eval: true
-#| label: veg-glad-height-validation
-#| code-summary: "Validate forest classification with GLAD canopy height"
-
-# Forest mask from MCD12Q1 (IGBP classification)
-# Classes 1-5 = forest types (Evergreen Needleleaf, Evergreen Broadleaf,
-# Deciduous Needleleaf, Deciduous Broadleaf, Mixed Forest)
-lc <- ee$ImageCollection("MODIS/061/MCD12Q1")$
-  filterDate("2020-01-01", "2020-12-31")$first()$
-  select("LC_Type1")
-forest_mask <- lc$lte(5L)$And(lc$gte(1L))$clip(aoi_country_ee$geometry())
-
-# GLAD canopy height in GEE
-glad_height <- ee$Image("UMD/hansen/global_forest_change_2023_v1_11")$
-  select("treecover2000")
-
-# Forest threshold: > 25% canopy cover. 
-# Reproject to MODIS grid with upsampling 
-glad_forest <- glad_height$gt(25L)
-glad_forest_500m <- glad_forest$reproject(crs = modis_proj, scale = 500L)
-
-# forest_mask at MODIS native res 
-modis_forest_binary <- forest_mask$unmask(0L)$
-  reproject(crs = modis_proj, scale = 500L)
-glad_forest_binary  <- glad_forest_500m$unmask(0L)
-
-agreement  <- modis_forest_binary$And(glad_forest_binary)
-modis_only <- modis_forest_binary$And(glad_forest_binary$Not())
-glad_only  <- glad_forest_binary$And(modis_forest_binary$Not())
-
-val_stats <- ee$Image$cat(
-  agreement$rename("agree"),
-  modis_only$rename("modis_only"),
-  glad_only$rename("glad_only")
-)$reduceRegion(
-  reducer   = ee$Reducer$sum(),
-  geometry  = aoi_country_ee$geometry(),
-  scale     = 500L,
-  maxPixels = 1e9,
-    bestEffort = TRUE)$getInfo()
-
-total <- as.integer(val_stats$agree %||% 0) +
-  as.integer(val_stats$modis_only %||% 0) +
-  as.integer(val_stats$glad_only %||% 0)
-
-cat("Honduras — Forest Classification Agreement\n")
-cat("  Both agree (forest):  ", val_stats$agree, "pixels\n")
-cat("  MODIS-only forest:    ", val_stats$modis_only, "pixels\n")
-cat("  Hansen-only forest:   ", val_stats$glad_only, "pixels\n")
-if (total > 0) {cat("  Agreement rate: ",round(as.integer(
-	val_stats$agree %||% 0) / total * 100, 1), "%\n")}
-
-# Visualize agreement
-# --- Offline render (falls back to a notice if the display COG is missing)-
-hansen_fp <- here::here("data", "rendered", "hansen_forest_cover_2020_display.tif")
-if (file.exists(hansen_fp)) {
-  ba     <- local_raster("mcd64a1_burn_2000_2025_max")
-  hansen <- local_raster("hansen_forest_cover_2020_display")
-  ba2    <- terra::resample(ba, hansen, method = "near")
-  ba2[is.na(ba2)] <- 0
-  hansen[is.na(hansen)] <- 0
-  agreement  <- ba2 * hansen;       agreement[agreement == 0] <- NA
-  modis_only <- ba2 * (1 - hansen); modis_only[modis_only == 0] <- NA
-  glad_only  <- hansen * (1 - ba2); glad_only[glad_only == 0] <- NA
-
-  tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lwd = 1.5) +
-    tm_local_mask(agreement,  "#FFFF00", title = "Burned & forested",
-                  group = "Both layers") +
-    tm_local_mask(modis_only, "#FF0000", title = "Burned only",
-                  group = "MCD64A1 only") +
-    tm_local_mask(glad_only,  "#00FF00", title = "Forested only",
-                  group = "Hansen GFC only") +
-    tmap::tm_add_legend(type = "polygons", fill = c("#FFFF00", "#FF0000", "#00FF00"),
-      labels = c("Burned and forested", "Burned only", "Forested only"),
-      title = "MCD64A1 burns (2000–2025), Hansen forest (2000)") +
-    tmap::tm_basemap("Esri.WorldImagery")
-} else {
-  htmltools::HTML(paste0(
-    "<em>Hansen GFC display COG not yet available. Run ",
-    "<code>python gee/export_to_asset.py --only hansen_forest_cover_2020_display</code>",
-    " then <code>Rscript gee/download_cogs.R</code> to populate this map.</em>"
-  ))
-}
-
-```
-
 ### ESA WorldCover Validation {#sec-veg-esri-validation}
 
 ```{r}
@@ -1324,6 +1235,14 @@ if (file.exists(hansen_fp)) {
 # Do NOT clip() 10m data — materialises >2^31 pixels over Honduras
 # Reproject to MODIS 500m grid IMMEDIATELY at load time
 # Using shared modis_proj from init chunk
+
+# Forest mask from MCD12Q1 (IGBP classification)
+# Classes 1-5 = forest types (Evergreen Needleleaf, Evergreen Broadleaf,
+# Deciduous Needleleaf, Deciduous Broadleaf, Mixed Forest)
+lc <- ee$ImageCollection("MODIS/061/MCD12Q1")$
+  filterDate("2020-01-01", "2020-12-31")$first()$
+  select("LC_Type1")
+forest_mask <- lc$lte(5L)$And(lc$gte(1L))$clip(aoi_country_ee$geometry())
 
 esa_2020 <- ee$Image("ESA/WorldCover/v100/2020")$
   reproject(crs = modis_proj, scale = 500L)

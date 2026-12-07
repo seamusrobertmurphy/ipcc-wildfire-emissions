@@ -109,7 +109,6 @@ Under the Managed Land Proxy (MLP), all fires on managed land — including natu
 ## Validation Datasets {.unnumbered}
 
 -   [Landsat 8 C2 T1 L2](https://developers.google.com/earth-engine/datasets/catalog/LANDSAT_LC08_C02_T1_L2): Surface reflectance (30 m). Used for dNBR validation.
--   [Hansen Global Forest Change v1.12](https://developers.google.com/earth-engine/datasets/catalog/UMD_hansen_global_forest_change_2024_v1_12): Tree canopy cover 2000 (30 m).
 -   [ESA WorldCover 2020 v100](https://developers.google.com/earth-engine/datasets/catalog/ESA_WorldCover_v100_2020): Global land cover (10 m).
 -   [WorldClim V1 Bioclimatic Variables](https://developers.google.com/earth-engine/datasets/catalog/WORLDCLIM_V1_BIO): 1 km climatologies (`bio01`, `bio12`) for climate zone delineation.
 -   [USGS SRTM DEM](https://developers.google.com/earth-engine/datasets/catalog/USGS_SRTMGL1_003): 30 m elevation for lowland organic soil proxy.
