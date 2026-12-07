@@ -192,10 +192,6 @@ tmap::tm_shape(map_outline(aoi_states_sf)) + tmap::tm_borders(col = "MAP_COLORS"
   tm_local_mask(burn_edges, "#FFFF00",
                 title = "Burn Edges",
                 group = "Burn Areas (2000–2025)") +
-  tmap::tm_add_legend(polygons = "fill",
-    fill   = ipcc_climate_palette$colors,
-    labels = ipcc_climate_palette$labels,
-    title  = "IPCC Climate Zones") +
   tmap::tm_add_legend(polygons = "fill", fill = "red",
     labels = "Burn Area", title = "MCD64A1 (2000–2025)") +
   tmap::tm_scalebar(position = c("RIGHT", "BOTTOM"), text.size = 0.5) +
@@ -235,10 +231,6 @@ tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lw
                 group = "Burn Areas (2000–2025)") +
   tmap::tm_add_legend(polygons = "fill", fill = "red",
     labels = "Burn Area", title = "MCD64A1 (2000–2025)") +
-  tmap::tm_add_legend(polygons = "fill",
-    fill   = fire_categories_palette$colors,
-    labels = fire_categories_palette$labels,
-    title  = "IPCC Fire Categories (2020)") +
   tmap::tm_scalebar(position = c("RIGHT", "BOTTOM"), text.size = 0.5) +
   tmap::tm_basemap("Esri.WorldImagery")
 ```
@@ -281,10 +273,6 @@ tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lw
   tm_local_mask(burn_edges, "#FFFF00",
                 title = "Burn Edges",
                 group = "Burn Areas (2000-2025)") +
-  tmap::tm_add_legend(type = "fill",
-    col    = forest_strata_palette$colors,
-    labels = forest_strata_palette$labels,
-    title  = "Forest Strata (Tables 2.4/2.5)") +
   tmap::tm_add_legend(polygons = "fill", fill = "red",
     labels = "Burn Area", title = "MCD64A1 (2020-2025)") +
   tmap::tm_scalebar(position = c("RIGHT", "BOTTOM"), text.size = 0.5) +

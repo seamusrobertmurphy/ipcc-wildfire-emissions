@@ -777,10 +777,6 @@ tmap::tmap_mode("view")
 tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lwd = 1.5) +
   tm_local_categorical("ipcc_climate_zones_honduras", ipcc_climate_palette,
                        title = "IPCC Climate Zones") +
-  tmap::tm_add_legend(polygons = "fill",
-    fill   = ipcc_climate_palette$colors,
-    labels = ipcc_climate_palette$labels,
-    title  = "IPCC Climate Zones") +
   tmap::tm_scalebar(position = c("RIGHT", "BOTTOM"), text.size = 0.5) +
   tmap::tm_basemap("Esri.WorldImagery")
 })
@@ -1217,8 +1213,6 @@ tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lw
        col.legend = tmap::tm_legend(title = "Forest Strata"),
        col_alpha  = 0.7)) +
   tm_local_mask("mcd64a1_burn_2000_2025_max", "red", title = "Burn Area") +
-  tmap::tm_add_legend(type = "fill", col = forest_strata_palette$colors,
-    labels = forest_strata_palette$labels, title = "Forest Strata") +
   tmap::tm_basemap("Esri.WorldImagery")
 })
 
