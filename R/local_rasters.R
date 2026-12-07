@@ -77,6 +77,29 @@ local_aoi <- function(level = c("country", "states")) {
   suppressMessages(sf::st_read(fp, layer = level, quiet = TRUE))
 }
 
+# Web map size. Every map stores its rasters and borders inside the page, so
+# both are reduced to keep each page small enough for quarto.pub. Rasters are
+# thinned to at most this many cells, and borders are simplified for display.
+tmap::tmap_options(raster.max_cells = 2e5)
+
+map_outline <- function(x, tolerance_m = 1000) {
+  y <- sf::st_transform(x, 32616)
+  y <- sf::st_simplify(y, preserveTopology = TRUE, dTolerance = tolerance_m)
+  # Islets under 1 km2 hold half the border points but do not show at this scale.
+  keep_large <- function(g) {
+    parts <- sf::st_cast(sf::st_sfc(g, crs = 32616), "POLYGON")
+    area  <- as.numeric(sf::st_area(parts))
+    big   <- if (any(area >= 1e6)) area >= 1e6 else area == max(area)
+    sf::st_combine(parts[big])[[1]]
+  }
+  sf::st_geometry(y) <- sf::st_sfc(lapply(sf::st_geometry(y), keep_large), crs = 32616)
+  y <- sf::st_transform(y, 4326)
+  # Four decimal places of a degree is about 11 m, finer than the map shows.
+  sf::st_geometry(y) <- sf::st_sfc(lapply(sf::st_geometry(y), function(g)
+    structure(rapply(unclass(g), round, how = "replace", digits = 4), class = class(g))), crs = 4326)
+  y
+}
+
 # --- tmap helpers ---------------------------------------------------------
 #
 # Every live-GEE map chunk is rewritten to use these. They take a manifest

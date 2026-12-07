@@ -182,8 +182,8 @@ MODIS MCD64A1 C6.1 provides monthly burned area at 500 m from 2001–present. FA
 
 
 tmap::tmap_mode("view")
-tmap::tm_shape(aoi_states_sf) + tmap::tm_borders(col = "MAP_COLORS", lwd = 1) +
-  tmap::tm_shape(aoi_country_sf) + tmap::tm_borders(col = "white", lwd = 1.5) +
+tmap::tm_shape(map_outline(aoi_states_sf)) + tmap::tm_borders(col = "MAP_COLORS", lwd = 1) +
+  tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lwd = 1.5) +
   tm_local_categorical("ipcc_climate_zones_honduras", ipcc_climate_palette,
                        title = "IPCC Climate Zones") +
   tm_local_mask(all_years_burn, "red",
@@ -215,7 +215,7 @@ The IGBP 17-class land cover is reclassified into the three fire categories defi
 
 
 tmap::tmap_mode("view")
-tmap::tm_shape(aoi_country_sf) + tmap::tm_borders(col = "white", lwd = 1.5) +
+tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lwd = 1.5) +
   tm_local_categorical("mcd12q1_igbp_2020", igbp_palette,
                        title = "IGBP 17-Class", group = "IGBP 17-Class") +
   (tmap::tm_shape(local_fire_categories()) +
@@ -265,7 +265,7 @@ Tables 2.4 and 2.6 stratify fuel consumption (M~B~) and combustion factors (C~f~
 
 
 tmap::tmap_mode("view")
-tmap::tm_shape(aoi_country_sf) + tmap::tm_borders(col = "white", lwd = 1.5) +
+tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lwd = 1.5) +
   (tmap::tm_shape(local_forest_strata()) +
      tmap::tm_raster(
        col.scale  = tmap::tm_scale_categorical(
@@ -307,7 +307,7 @@ sf::sf_use_s2(use_s2 = F)
 sf::sf_use_s2(use_s2 = F)
 
 tmap::tmap_mode("view")
-tmap::tm_shape(aoi_country_sf) + tmap::tm_borders(col = "white", lwd = 1.5) +
+tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lwd = 1.5) +
   tm_local_categorical("ipcc_soils_honduras", ipcc_soils_palette,
                        title = "IPCC Soil Groups") +
   tm_local_mask(all_years_burn, "red",

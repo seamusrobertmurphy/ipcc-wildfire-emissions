@@ -622,7 +622,7 @@ lookup <- matrix(c(
 fuel <- terra::classify(igbp, lookup, others = NA)
 
 tmap::tmap_mode("view")
-tmap::tm_shape(aoi_country_sf) + tmap::tm_borders(col = "white", lwd = 1.5) +
+tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lwd = 1.5) +
   tm_local_continuous(fuel,
     palette_colours = c("#fee08b", "#fdae61", "#f46d43", "#d73027"),
     title = "Fuel consumption (t DM ha⁻¹)") +
@@ -706,7 +706,7 @@ early <- terra::ifel(savanna, 20, NA)
 late  <- terra::ifel(savanna, 40, NA)
 
 tmap::tmap_mode("view")
-tmap::tm_shape(aoi_country_sf) + tmap::tm_borders(col = "white", lwd = 1.5) +
+tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lwd = 1.5) +
   tm_local_continuous(early,
     palette_colours = c("#fff5b8", "#fdae61"),
     title = "Early dry (t DM ha⁻¹)", group = "Early dry season") +

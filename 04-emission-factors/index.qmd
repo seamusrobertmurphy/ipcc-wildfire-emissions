@@ -1152,7 +1152,7 @@ fuel <- terra::classify(igbp, lookup, others = NA)
 emissions <- fuel * burn
 
 tmap::tmap_mode("view")
-tmap::tm_shape(aoi_country_sf) + tmap::tm_borders(col = "white", lwd = 1.5) +
+tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lwd = 1.5) +
   tm_local_continuous(emissions,
     palette_colours = c("#fdae61", "#f46d43", "#d73027", "#7f0000"),
     title = "Biomass burned (t DM ha⁻¹)") +

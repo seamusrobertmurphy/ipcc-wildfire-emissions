@@ -313,7 +313,7 @@ if (!exists("aoi_country_sf")) aoi_country_sf <- local_aoi("country")
 if (!exists("aoi_states_sf"))  aoi_states_sf  <- local_aoi("states")
 
 tmap::tmap_mode("view")
-tmap::tm_shape(aoi_country_sf) + tmap::tm_borders(col = "white", lwd = 1.5) +
+tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lwd = 1.5) +
   tm_local_categorical("mcd12q1_igbp_2020", igbp_palette,
                        title = "IGBP 17-Class") +
   tmap::tm_scalebar(position = c("RIGHT", "BOTTOM"), text.size = 0.5) +
@@ -440,7 +440,7 @@ forest_mask <- igbp >= 1 & igbp <= 5
 forest_mask[!forest_mask] <- NA
 
 tmap::tmap_mode("view")
-tmap::tm_shape(aoi_country_sf) + tmap::tm_borders(col = "white", lwd = 1.5) +
+tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lwd = 1.5) +
   tm_local_mask(forest_mask, "#006400", title = "Forest (IGBP 1–5)") +
   tm_local_mask("mcd64a1_burn_2000_2025_max", "red", title = "Burn Area",
                 group = "Burn Areas") +
@@ -521,7 +521,7 @@ humid  <- strata == 1; humid[!humid] <- NA
 other  <- strata %in% c(2, 3, 4); other[!other] <- NA
 
 tmap::tmap_mode("view")
-tmap::tm_shape(aoi_country_sf) + tmap::tm_borders(col = "white", lwd = 1.5) +
+tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lwd = 1.5) +
   tm_local_mask(humid, "#006400", title = "Humid Tropical") +
   tm_local_mask(other, "#DAA520", title = "Other Forest") +
   tmap::tm_add_legend(type = "fill", col = c("#006400", "#DAA520"),
@@ -604,7 +604,7 @@ forest_burn <- (igbp >= 1 & igbp <= 5) & !is.na(burn)
 forest_burn[!forest_burn] <- NA
 
 tmap::tmap_mode("view")
-tmap::tm_shape(aoi_country_sf) + tmap::tm_borders(col = "white", lwd = 1.5) +
+tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lwd = 1.5) +
   tm_local_mask(forest_burn, "#c24f44", title = "Forest burns") +
   tmap::tm_add_legend(type = "fill", col = "#c24f44",
     labels = "Forest ∩ Burn",
@@ -683,7 +683,7 @@ igbp <- local_raster("mcd12q1_igbp_2020")
 savanna <- igbp >= 6 & igbp <= 10; savanna[!savanna] <- NA
 
 tmap::tmap_mode("view")
-tmap::tm_shape(aoi_country_sf) + tmap::tm_borders(col = "white", lwd = 1.5) +
+tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lwd = 1.5) +
   tm_local_mask(savanna, "#DAA520", title = "Savanna (IGBP 6–10)") +
   tm_local_mask("mcd64a1_burn_2000_2025_max", "red", title = "Burn Area",
                 group = "Burn Areas") +
@@ -774,7 +774,7 @@ if (!exists("aoi_country_sf")) aoi_country_sf <- local_aoi("country")
 if (!exists("aoi_states_sf"))  aoi_states_sf  <- local_aoi("states")
 
 tmap::tmap_mode("view")
-tmap::tm_shape(aoi_country_sf) + tmap::tm_borders(col = "white", lwd = 1.5) +
+tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lwd = 1.5) +
   tm_local_categorical("ipcc_climate_zones_honduras", ipcc_climate_palette,
                        title = "IPCC Climate Zones") +
   tmap::tm_add_legend(polygons = "fill",
@@ -1039,7 +1039,7 @@ if (file.exists(hansen_fp)) {
   modis_only <- ba2 * (1 - hansen); modis_only[modis_only == 0] <- NA
   glad_only  <- hansen * (1 - ba2); glad_only[glad_only == 0] <- NA
 
-  tmap::tm_shape(aoi_country_sf) + tmap::tm_borders(col = "white", lwd = 1.5) +
+  tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lwd = 1.5) +
     tm_local_mask(agreement, "green", title = "Both") +
     tm_local_mask(modis_only, "blue", title = "Burned only") +
     tm_local_mask(glad_only, "red",  title = "Forested only") +
@@ -1195,7 +1195,7 @@ if (total_burned_ha > 0) {cat(sprintf("  %-30s %9.1f%%\n", "Classification cover
       classified_ha / total_burned_ha * 100))}
 
 # 3. Visualize
-tmap::tm_shape(aoi_states_sf) + tmap::tm_borders(col = "MAP_COLORS", lwd = 1) +
+tmap::tm_shape(map_outline(aoi_states_sf)) + tmap::tm_borders(col = "MAP_COLORS", lwd = 1) +
 # --- Offline render -------------------------------------------------------
 
 local({
@@ -1207,7 +1207,7 @@ if (!exists("aoi_states_sf"))  aoi_states_sf  <- local_aoi("states")
 strata <- local_forest_strata()
 
 tmap::tmap_mode("view")
-tmap::tm_shape(aoi_country_sf) + tmap::tm_borders(col = "white", lwd = 1.5) +
+tmap::tm_shape(map_outline(aoi_country_sf)) + tmap::tm_borders(col = "white", lwd = 1.5) +
   (tmap::tm_shape(strata) +
      tmap::tm_raster(
        col.scale  = tmap::tm_scale_categorical(
