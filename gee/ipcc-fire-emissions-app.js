@@ -238,6 +238,7 @@ legend.add(head('Fuel strata'));
 strata.forEach(function (s) { legend.add(swatch(s.colour, s.name)); });
 legend.add(head('Fuel consumption, t DM per ha')).add(ui.Panel(bar(visFuel, '')));
 legend.add(head('CH4 and N2O, t CO2-eq per ha')).add(ui.Panel(bar(visCo2, '')));
+legend.add(ui.Label('Code for this map', {margin: '8px 0 0'}, 'https://code.earthengine.google.com/?scriptPath=users/MurphyS/ipcc-fires:fire-emissions-by-country'));
 Map.add(legend);
 
 // Map Inspector, click any cell to read its values for the chosen year
