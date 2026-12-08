@@ -94,6 +94,8 @@ Under the Managed Land Proxy (MLP), all fires on managed land — including natu
 3.  [Fuel Consumption](https://seamusrobertmurphy.quarto.pub/ipcc-fire-emissions/03-fuel-consumption/): Assign IPCC default fuel consumption factors (M~B~ × C~f~) by vegetation type and climate zone.
 4.  [Emission Factors](https://seamusrobertmurphy.quarto.pub/ipcc-fire-emissions/04-emission-factors/): Apply emission factors (G~ef~) via Equation 2.27, compute CH₄ and N₂O emissions, and format for UNFCCC CRF reporting.
 
+The four chapters are also combined in an [Earth Engine app](https://srmurphy.projects.earthengine.app/view/ipcc-fire-emissions) that computes the Tier 1 fire emissions of any country for any year from 2001 to 2025.
+
 ------------------------------------------------------------------------
 
 ## Tier 1 Stratification Datasets[^index-1] {.unnumbered}
