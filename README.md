@@ -1,10 +1,10 @@
 # IPCC Tier 1 Fire Emissions
 
-[![Quarto Publish](https://img.shields.io/badge/Quarto-Published-blue?logo=quarto)](https://seamusrobertmurphy.quarto.pub/ipcc-fire-emissions/) [![License: CC BY 4.0](https://img.shields.io/badge/License-CC%20BY%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by/4.0/) [![ORCID](https://img.shields.io/badge/ORCID-0000--0002--1792--0351-green?logo=orcid)](https://orcid.org/0000-0002-1792-0351)
+[![Quarto Publish](https://img.shields.io/badge/Quarto-Published-blue?logo=quarto)](https://seamusrobertmurphy.github.io/ipcc-wildfire-emissions/) [![License: CC BY 4.0](https://img.shields.io/badge/License-CC%20BY%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by/4.0/) [![ORCID](https://img.shields.io/badge/ORCID-0000--0002--1792--0351-green?logo=orcid)](https://orcid.org/0000-0002-1792-0351)
 
 A reproducible, end-to-end implementation of the IPCC Tier 1 methodology for estimating greenhouse gas emissions from wildfire and prescribed burning. Built as an executable eBook in R and Python, spatial datasets are sourced and processed in the Google Earth Engine Catalog to compute national level emissions.
 
-[Read the full book =\>\>](https://seamusrobertmurphy.quarto.pub/ipcc-fire-emissions/)
+[Read the full book =\>\>](https://seamusrobertmurphy.github.io/ipcc-wildfire-emissions/)
 
 ------------------------------------------------------------------------
 
@@ -30,10 +30,10 @@ Each chapter corresponds to one component of the equation, progressing from burn
 
 ## Chapters
 
-1.  [Burned Area](https://seamusrobertmurphy.quarto.pub/ipcc-fire-emissions/01-burn-area/): Extract and validate MODIS MCD64A1 burned area for Honduras 2010; apply uncertainty filters; compute annual burned area by land cover type
-2.  [Fuel Stratification](https://seamusrobertmurphy.quarto.pub/ipcc-fire-emissions/02-fuel-stratification/): Classify burned pixels into IPCC fire and fuel categories (forest, savanna, organic soil) according to Tier 1 land cover, climate and agroecological zones.
-3.  [Fuel Consumption](https://seamusrobertmurphy.quarto.pub/ipcc-fire-emissions/03-fuel-consumption/): Assign IPCC Tier 1 default fuel consumption values (M~B~ × C~f~ by vegetation type and climate zone.
-4.  [Emission Factors](https://seamusrobertmurphy.quarto.pub/ipcc-fire-emissions/04-emission-factors/): Apply IPCC emission factors (G) to compute CH~4~, N~2~O, and CO~2~ emissions; convert to CO~2~-equivalents; format for CRF reporting.
+1.  [Burned Area](https://seamusrobertmurphy.github.io/ipcc-wildfire-emissions/01-burn-area/): Extract and validate MODIS MCD64A1 burned area for Honduras 2010; apply uncertainty filters; compute annual burned area by land cover type
+2.  [Fuel Stratification](https://seamusrobertmurphy.github.io/ipcc-wildfire-emissions/02-fuel-stratification/): Classify burned pixels into IPCC fire and fuel categories (forest, savanna, organic soil) according to Tier 1 land cover, climate and agroecological zones.
+3.  [Fuel Consumption](https://seamusrobertmurphy.github.io/ipcc-wildfire-emissions/03-fuel-consumption/): Assign IPCC Tier 1 default fuel consumption values (M~B~ × C~f~ by vegetation type and climate zone.
+4.  [Emission Factors](https://seamusrobertmurphy.github.io/ipcc-wildfire-emissions/04-emission-factors/): Apply IPCC emission factors (G) to compute CH~4~, N~2~O, and CO~2~ emissions; convert to CO~2~-equivalents; format for CRF reporting.
 
 ------------------------------------------------------------------------
 
@@ -100,7 +100,7 @@ Forest fire CO<sub>2</sub> is not excluded from national inventories. It is capt
   author    = {Murphy, S},
   title     = {IPCC Tier 1 Fire Emissions: A Reproducible Workflow},
   year      = {2026},
-  url       = {https://seamusrobertmurphy.quarto.pub/ipcc-fire-emissions/},
+  url       = {https://seamusrobertmurphy.github.io/ipcc-wildfire-emissions/},
 }
 ```
 
